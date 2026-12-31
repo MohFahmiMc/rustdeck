@@ -9,12 +9,6 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
-      - run: |
-          rustup target add aarch64-linux-android
-          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
-          cargo build --release --manifest-path native/Cargo.toml --target aarch64-linux-android
-          mkdir -p android/app/src/main/jniLibs/arm64-v8a
-          cp native/target/aarch64-linux-android/release/librustdeck.so android/app/src/main/jniLibs/arm64-v8a/
       - run: gradle -p android assembleDebug
       - uses: actions/upload-artifact@v6
         with:

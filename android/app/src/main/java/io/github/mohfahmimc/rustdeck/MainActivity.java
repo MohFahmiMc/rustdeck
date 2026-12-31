@@ -1,166 +1,126 @@
 package io.github.mohfahmimc.rustdeck;
 
 import android.app.Activity;
-import android.content.Intent;
-import android.graphics.*;
+import android.content.*;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.*;
-import android.system.Os;
-import android.text.*;
-import android.text.style.ForegroundColorSpan;
-import android.view.inputmethod.EditorInfo;
+import android.util.Log;
+import android.view.*;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
+import com.termux.terminal.*;
+import com.termux.view.*;
 import java.io.*;
-import java.util.regex.*;
+import java.util.*;
 
-public class MainActivity extends Activity {
-    static { System.loadLibrary("rustdeck"); }
-    private static native int openShell();
-
-    private static final Pattern ANSI = Pattern.compile("\u001B\\[([0-9;?]*)([A-Za-z])");
-    private static final int[] COLORS = {Color.GRAY, Color.RED, Color.GREEN, Color.YELLOW,
-            0xFF5C9DFF, Color.MAGENTA, Color.CYAN, Color.WHITE};
-
-    private TextView out;
-    private ScrollView scroll;
-    private ParcelFileDescriptor pty;
-    private OutputStream writer;
-    private int color = Color.WHITE;
-    private String pending = "";
+public class MainActivity extends Activity implements TerminalViewClient, TerminalSessionClient {
+    private TerminalView view;
+    private TerminalSession session;
+    private boolean ctrl, alt;
+    private Button ctrlKey, altKey;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        out = new TextView(this);
-        out.setTypeface(Typeface.MONOSPACE);
-        out.setTextColor(Color.WHITE);
-        out.setTextIsSelectable(true);
-        scroll = new ScrollView(this);
-        scroll.addView(out);
-
-        EditText in = new EditText(this);
-        in.setTypeface(Typeface.MONOSPACE);
-        in.setTextColor(0xFFFF8700);
-        in.setSingleLine(true);
-        in.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        in.setImeOptions(EditorInfo.IME_ACTION_SEND);
-        in.setOnEditorActionListener((v, id, e) -> {
-            send(in.getText() + "\n");
-            in.setText("");
-            return true;
-        });
-
-        LinearLayout keys = new LinearLayout(this);
-        key(keys, "CTRL+C", () -> send("\u0003"));
-        key(keys, "CTRL+D", () -> send("\u0004"));
-        key(keys, "CLEAR", () -> out.setText(""));
-        key(keys, "STORAGE", this::storage);
+        view = new TerminalView(this, null);
+        view.setTerminalViewClient(this);
+        view.setTextSize((int) (13 * getResources().getDisplayMetrics().density));
+        view.setFocusable(true);
+        view.setFocusableInTouchMode(true);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.BLACK);
-        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        root.addView(keys);
-        root.addView(in);
         root.setFitsSystemWindows(true);
+        root.addView(view, new LinearLayout.LayoutParams(-1, 0, 1));
+        root.addView(row("ESC", "/", "-", "|", "HOME", "↑", "END", "PGUP"));
+        root.addView(row("TAB", "CTRL", "ALT", "ENTER", "←", "↓", "→", "PGDN"));
         setContentView(root);
-        start();
-    }
 
-    private void key(LinearLayout row, String label, Runnable action) {
-        Button b = new Button(this);
-        b.setText(label);
-        b.setTextSize(11);
-        b.setOnClickListener(v -> action.run());
-        row.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+        start();
+        view.requestFocus();
+        askStorage();
     }
 
     private void start() {
-        try {
-            File home = getFilesDir();
-            File rc = new File(home, ".rustdeckrc");
-            if (!rc.exists()) {
-                try (FileWriter w = new FileWriter(rc)) {
-                    w.write("E=$(printf '\\033')\n"
-                        + "PS1=\"${E}[38;5;208mdeck${E}[0m \\$PWD > \"\n"
-                        + "alias ll='ls -la'\n"
-                        + "alias sd='cd /sdcard'\n"
-                        + "echo \"${E}[38;5;208mWelcome to RustDeck${E}[0m by MohFahmiMc\"\n"
-                        + "echo 'Tap STORAGE, then type: sd'\n");
-                }
+        File home = getFilesDir();
+        File rc = new File(home, ".bashrc");
+        if (!rc.exists()) {
+            try (FileWriter w = new FileWriter(rc)) {
+                w.write("PS1='$ '\n"
+                    + "alias ll='ls -la'\n"
+                    + "alias sd='cd /sdcard'\n"
+                    + "echo 'Welcome to RustDeck!'\n"
+                    + "echo\n");
+            } catch (IOException e) {
+                Toast.makeText(this, e.toString(), Toast.LENGTH_LONG).show();
             }
-            Os.setenv("HOME", home.getPath(), true);
-            Os.setenv("ENV", rc.getPath(), true);
-            Os.setenv("TERM", "dumb", true);
-            int fd = openShell();
-            if (fd < 0) throw new IOException("cannot open terminal");
-            pty = ParcelFileDescriptor.adoptFd(fd);
-            writer = new FileOutputStream(pty.getFileDescriptor());
-            new Thread(this::read).start();
-        } catch (Exception e) {
-            print(e + "\n");
         }
+        Map<String, String> env = new HashMap<>(System.getenv());
+        env.put("HOME", home.getPath());
+        env.put("ENV", rc.getPath());
+        env.put("TERM", "xterm-256color");
+        env.put("TMPDIR", getCacheDir().getPath());
+        List<String> list = new ArrayList<>();
+        for (Map.Entry<String, String> e : env.entrySet()) list.add(e.getKey() + "=" + e.getValue());
+
+        session = new TerminalSession("/system/bin/sh", home.getPath(),
+                new String[]{"sh"}, list.toArray(new String[0]), 2000, this);
+        view.attachSession(session);
     }
 
-    private void read() {
-        char[] buf = new char[4096];
-        try (Reader r = new InputStreamReader(new FileInputStream(pty.getFileDescriptor()))) {
-            int n;
-            while ((n = r.read(buf)) > 0) {
-                String text = new String(buf, 0, n);
-                runOnUiThread(() -> print(text));
-            }
-        } catch (IOException ignored) {
+    private LinearLayout row(String... labels) {
+        LinearLayout row = new LinearLayout(this);
+        for (String label : labels) {
+            Button b = new Button(this, null, android.R.attr.borderlessButtonStyle);
+            b.setText(label);
+            b.setTextSize(12);
+            b.setTextColor(Color.WHITE);
+            b.setPadding(0, 0, 0, 0);
+            b.setMinWidth(0);
+            b.setMinimumWidth(0);
+            b.setOnClickListener(v -> press(label));
+            if (label.equals("CTRL")) ctrlKey = b;
+            if (label.equals("ALT")) altKey = b;
+            row.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
         }
+        return row;
     }
 
-    private void send(String s) {
-        try {
-            writer.write(s.getBytes());
-        } catch (Exception e) {
-            print("shell closed, restart the app\n");
+    private void press(String label) {
+        int code = 0;
+        switch (label) {
+            case "CTRL": ctrl = !ctrl; paint(); return;
+            case "ALT": alt = !alt; paint(); return;
+            case "ESC": code = KeyEvent.KEYCODE_ESCAPE; break;
+            case "TAB": code = KeyEvent.KEYCODE_TAB; break;
+            case "ENTER": code = KeyEvent.KEYCODE_ENTER; break;
+            case "HOME": code = KeyEvent.KEYCODE_MOVE_HOME; break;
+            case "END": code = KeyEvent.KEYCODE_MOVE_END; break;
+            case "PGUP": code = KeyEvent.KEYCODE_PAGE_UP; break;
+            case "PGDN": code = KeyEvent.KEYCODE_PAGE_DOWN; break;
+            case "↑": code = KeyEvent.KEYCODE_DPAD_UP; break;
+            case "↓": code = KeyEvent.KEYCODE_DPAD_DOWN; break;
+            case "←": code = KeyEvent.KEYCODE_DPAD_LEFT; break;
+            case "→": code = KeyEvent.KEYCODE_DPAD_RIGHT; break;
+            default: session.write(label); return;
         }
+        int mods = (ctrl ? KeyHandler.KEYMOD_CTRL : 0) | (alt ? KeyHandler.KEYMOD_ALT : 0);
+        view.handleKeyCode(code, mods);
+        ctrl = alt = false;
+        paint();
     }
 
-    private void print(String chunk) {
-        String text = pending + chunk.replace("\r", "");
-        pending = "";
-        int esc = text.lastIndexOf(27);
-        if (esc >= 0 && !ANSI.matcher(text.substring(esc)).lookingAt()) {
-            pending = text.substring(esc);
-            text = text.substring(0, esc);
-        }
-        Matcher m = ANSI.matcher(text);
-        int from = 0;
-        while (m.find()) {
-            add(text.substring(from, m.start()));
-            if (m.group(2).equals("m")) setColor(m.group(1));
-            from = m.end();
-        }
-        add(text.substring(from));
-        if (out.length() > 20000) {
-            out.setText(out.getText().subSequence(out.length() - 15000, out.length()));
-        }
-        scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
+    private void paint() {
+        ctrlKey.setTextColor(ctrl ? Color.CYAN : Color.WHITE);
+        altKey.setTextColor(alt ? Color.CYAN : Color.WHITE);
     }
 
-    private void add(String s) {
-        SpannableString span = new SpannableString(s);
-        span.setSpan(new ForegroundColorSpan(color), 0, s.length(), 0);
-        out.append(span);
-    }
-
-    private void setColor(String codes) {
-        if (codes.startsWith("38;5;208")) { color = 0xFFFF8700; return; }
-        for (String c : codes.split(";")) {
-            int n = c.matches("\\d{1,3}") ? Integer.parseInt(c) : 0;
-            if (n == 0 || n == 39) color = Color.WHITE;
-            else if (n >= 30 && n <= 37) color = COLORS[n - 30];
-            else if (n >= 90 && n <= 97) color = COLORS[n - 90];
-        }
-    }
-
-    private void storage() {
+    private void askStorage() {
+        SharedPreferences prefs = getPreferences(MODE_PRIVATE);
+        if (prefs.getBoolean("asked", false)) return;
+        prefs.edit().putBoolean("asked", true).apply();
         if (Build.VERSION.SDK_INT >= 30) {
             startActivity(new Intent("android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION",
                     Uri.parse("package:" + getPackageName())));
@@ -169,9 +129,57 @@ public class MainActivity extends Activity {
         }
     }
 
-    @Override
-    protected void onDestroy() {
-        try { if (pty != null) pty.close(); } catch (IOException ignored) { }
-        super.onDestroy();
+    // terminal view
+    public float onScale(float scale) { return 1.0f; }
+    public void onSingleTapUp(MotionEvent e) {
+        view.requestFocus();
+        ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(view, 0);
     }
+    public boolean shouldBackButtonBeMappedToEscape() { return false; }
+    public boolean shouldEnforceCharBasedInput() { return true; }
+    public boolean shouldUseCtrlSpaceWorkaround() { return false; }
+    public boolean isTerminalViewSelected() { return true; }
+    public void copyModeChanged(boolean copyMode) { }
+    public boolean onKeyDown(int keyCode, KeyEvent e, TerminalSession s) { return false; }
+    public boolean onKeyUp(int keyCode, KeyEvent e) { return false; }
+    public boolean onLongPress(MotionEvent e) { return false; }
+    public boolean readControlKey() { return ctrl; }
+    public boolean readAltKey() { return alt; }
+    public boolean readShiftKey() { return false; }
+    public boolean readFnKey() { return false; }
+    public boolean onCodePoint(int codePoint, boolean ctrlDown, TerminalSession s) {
+        ctrl = alt = false;
+        paint();
+        return false;
+    }
+    public void onEmulatorSet() { }
+
+    // terminal session
+    public void onTextChanged(TerminalSession s) { view.onScreenUpdated(); }
+    public void onTitleChanged(TerminalSession s) { }
+    public void onSessionFinished(TerminalSession s) { finish(); }
+    public void onCopyTextToClipboard(TerminalSession s, String text) {
+        ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
+                .setPrimaryClip(ClipData.newPlainText("RustDeck", text));
+    }
+    public void onPasteTextFromClipboard(TerminalSession s) {
+        ClipData clip = ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip();
+        if (clip != null && session.getEmulator() != null) {
+            session.getEmulator().paste(clip.getItemAt(0).coerceToText(this).toString());
+        }
+    }
+    public void onBell(TerminalSession s) { }
+    public void onColorsChanged(TerminalSession s) { }
+    public void onTerminalCursorStateChange(boolean state) { }
+    public void setTerminalShellPid(TerminalSession s, int pid) { }
+    public Integer getTerminalCursorStyle() { return null; }
+
+    // logs
+    public void logError(String tag, String m) { Log.e(tag, m); }
+    public void logWarn(String tag, String m) { Log.w(tag, m); }
+    public void logInfo(String tag, String m) { Log.i(tag, m); }
+    public void logDebug(String tag, String m) { Log.d(tag, m); }
+    public void logVerbose(String tag, String m) { Log.v(tag, m); }
+    public void logStackTraceWithMessage(String tag, String m, Exception e) { Log.e(tag, m, e); }
+    public void logStackTrace(String tag, Exception e) { Log.e(tag, "error", e); }
 }
