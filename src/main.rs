@@ -1,54 +1,60 @@
-use rustyline::completion::FilenameCompleter;
-use rustyline::history::DefaultHistory;
-use rustyline::{error::ReadlineError, Completer, Editor, Helper, Highlighter, Hinter, Validator};
-use std::{env, process::Command};
+use std::os::unix::process::CommandExt;
+use std::{env, fs, path::Path, process::Command};
 
-#[derive(Helper, Completer, Hinter, Highlighter, Validator)]
-struct Deck {
-    #[rustyline(Completer)]
-    files: FilenameCompleter,
+const RC: &str = r##"# Konfigurasi RustDeck, bebas diedit
+[ -f "$PREFIX/etc/bash.bashrc" ] && . "$PREFIX/etc/bash.bashrc"
+[ -f ~/.bashrc ] && . ~/.bashrc
+HISTFILE=~/.rustdeck_history
+alias ll='ls -la --color=auto'
+alias ls='ls --color=auto'
+alias deck=rustdeck
+branch() { git branch --show-current 2>/dev/null | sed 's/.*/ (&)/'; }
+PS1='\[\e[1;38;5;208m\]deck\[\e[0m\] \[\e[1;36m\]\w\[\e[33m\]$(branch)\[\e[0m\] ❯ '
+printf '\e[1;38;5;208m\n  🦀 Selamat datang di RustDeck\e[0m\n\n'
+printf '  deck help          daftar fitur HP\n'
+printf '  pkg install NAMA   pasang paket\n'
+printf '  ~/.rustdeckrc      atur tampilan\n\n'
+"##;
+
+const HELP: &str = "deck battery          info baterai
+deck toast TEKS       pesan singkat
+deck notify TEKS      notifikasi
+deck vibrate          getar
+deck torch on|off     senter
+deck clip [TEKS]      salin / lihat clipboard
+deck say TEKS         baca teks
+deck storage          izin penyimpanan";
+
+fn run(cmd: &str, args: &[&str]) {
+    if let Err(e) = Command::new(cmd).args(args).status() {
+        eprintln!("{cmd}: {e} (coba: pkg install termux-api)");
+    }
 }
 
-extern "C" {
-    fn signal(sig: i32, handler: extern "C" fn(i32)) -> usize;
-}
-extern "C" fn noop(_: i32) {}
+fn main() {
+    let args: Vec<String> = env::args().skip(1).collect();
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
 
-fn main() -> rustyline::Result<()> {
-    // Ctrl+C menghentikan perintah, bukan RustDeck
-    unsafe { signal(2, noop) };
-
-    let home = env::var("HOME").unwrap_or_default();
-    let history = format!("{home}/.rustdeck_history");
-    let mut rl = Editor::<Deck, DefaultHistory>::new()?;
-    rl.set_helper(Some(Deck { files: FilenameCompleter::new() }));
-    let _ = rl.load_history(&history);
-
-    loop {
-        let dir = env::current_dir().unwrap_or_default();
-        let prompt = format!("deck {}> ", dir.display().to_string().replace(&home, "~"));
-        let line = match rl.readline(&prompt) {
-            Ok(l) => l.trim().to_string(),
-            Err(ReadlineError::Interrupted) => continue,
-            Err(_) => break,
-        };
-        if line.is_empty() {
-            continue;
-        }
-        let _ = rl.add_history_entry(line.as_str());
-
-        if line == "exit" {
-            break;
-        } else if line == "cd" || line.starts_with("cd ") {
-            let arg = line[2..].trim();
-            let target = if arg.is_empty() { home.clone() } else { arg.replacen('~', &home, 1) };
-            if let Err(e) = env::set_current_dir(target) {
-                eprintln!("cd: {e}");
+    match args.as_slice() {
+        [] => {
+            let rc = format!("{}/.rustdeckrc", env::var("HOME").unwrap_or_default());
+            if !Path::new(&rc).exists() {
+                if let Err(e) = fs::write(&rc, RC) {
+                    eprintln!("gagal menulis {rc}: {e}");
+                }
             }
-        } else if let Err(e) = Command::new("bash").arg("-c").arg(&line).status() {
+            let e = Command::new("bash").args(["--rcfile", &rc, "-i"]).exec();
             eprintln!("bash: {e}");
         }
+        ["battery"] => run("termux-battery-status", &[]),
+        ["toast", text @ ..] => run("termux-toast", text),
+        ["notify", text @ ..] => run("termux-notification", &["-t", "RustDeck", "-c", &text.join(" ")]),
+        ["vibrate"] => run("termux-vibrate", &[]),
+        ["torch", state] => run("termux-torch", &[state]),
+        ["clip"] => run("termux-clipboard-get", &[]),
+        ["clip", text @ ..] => run("termux-clipboard-set", text),
+        ["say", text @ ..] => run("termux-tts-speak", text),
+        ["storage"] => run("termux-setup-storage", &[]),
+        _ => println!("{HELP}"),
     }
-    let _ = rl.save_history(&history);
-    Ok(())
 }
