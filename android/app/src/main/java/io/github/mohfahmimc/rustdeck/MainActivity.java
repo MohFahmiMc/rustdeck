@@ -52,7 +52,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     private void start() {
         File home = getFilesDir();
         try {
-            copy("alpine.bin", new File(home, "alpine.bin"));
+            copy("bootstrap.bin", new File(home, "bootstrap.bin"));
             copy("start.sh", new File(home, "start.sh"));
         } catch (IOException e) {
             Toast.makeText(this, e.toString(), Toast.LENGTH_LONG).show();
