@@ -111,7 +111,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     private Button item(String text, Runnable action) {
         Button b = new Button(this, null, android.R.attr.borderlessButtonStyle);
         b.setText(text);
-        b.setTextColor(0xFF4ADE80);
+        b.setTextColor(Color.WHITE);
         b.setOnClickListener(v -> action.run());
         return b;
     }
@@ -141,7 +141,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
             Button b = new Button(this, null, android.R.attr.borderlessButtonStyle);
             b.setText(label);
             b.setTextSize(12);
-            b.setTextColor(0xFF4ADE80);
+            b.setTextColor(Color.WHITE);
             b.setPadding(0, 0, 0, 0);
             b.setMinWidth(0);
             b.setMinimumWidth(0);
@@ -178,8 +178,8 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     }
 
     private void paint() {
-        ctrlKey.setTextColor(ctrl ? Color.WHITE : 0xFF4ADE80);
-        altKey.setTextColor(alt ? Color.WHITE : 0xFF4ADE80);
+        ctrlKey.setTextColor(ctrl ? Color.CYAN : Color.WHITE);
+        altKey.setTextColor(alt ? Color.CYAN : Color.WHITE);
     }
 
     private void askStorage() {

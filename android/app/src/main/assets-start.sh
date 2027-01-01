@@ -1,14 +1,17 @@
 cd "$HOME"
+mkdir -p "$HOME/tmp"
+export TMPDIR="$HOME/tmp"
 D=$HOME/alpine
-if [ ! -f .ready ]; then
+if [ ! -f .ready2 ]; then
   echo 'Installing Linux...'
   mkdir -p $D && /system/bin/tar -xzf alpine.bin -C $D || exit 1
   printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\n' > $D/etc/resolv.conf
   mkdir -p $D/sdcard $D/root $D/usr/local/bin
   ln -sf /sdcard $D/root/storage
   cat > $D/etc/profile.d/deck.sh <<'P'
-PS1='\[\e[1;32m\]\w\[\e[0m\] $ '
+PS1='\[\e[1;32m\]\w $\[\e[0m\] '
 alias ll='ls -la'
+command -v nano >/dev/null || apk add -q -U nano
 P
   cat > $D/usr/local/bin/pkg <<'P'
 #!/bin/sh
@@ -24,7 +27,7 @@ case $c in
 esac
 P
   chmod 755 $D/usr/local/bin/pkg
-  touch .ready
+  touch .ready2
 fi
 mkdir -p tmp lib
 ln -sf $LIB/libtalloc.so lib/libtalloc.so.2
