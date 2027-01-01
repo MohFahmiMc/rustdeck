@@ -4,29 +4,35 @@
 
 # RustDeck
 
-**A lightweight terminal and Linux environment for Android. No root needed.**
+**A small download, a full Linux terminal for Android. No root.**
 
 [![Release](https://img.shields.io/github/v/release/MohFahmiMc/rustdeck)](https://github.com/MohFahmiMc/rustdeck/releases/latest)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
-[Download](https://github.com/MohFahmiMc/rustdeck/releases/latest) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/MohFahmiMc/rustdeck/issues)
+[Download](https://github.com/MohFahmiMc/rustdeck/releases/latest) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/MohFahmiMc/rustdeck/issues)
 
 </div>
 
+## Why RustDeck
+- **Tiny APK.** Linux is downloaded once on first launch.
+- **Familiar.** `pkg`, `apt`, `bash` and `nano` from the Termux bootstrap.
+- **Self-updating.** New releases download inside the terminal. Your packages stay.
+
 ## Features
-- Termux bootstrap: `bash`, `pkg`, `apt`, `nano`
-- Multiple sessions (long-press a session to close it)
-- Extra keys row and pinch to zoom
-- Settings page and update check
-- Small Rust helper tool
+| Area | What you get |
+|---|---|
+| Terminal | Multiple sessions, pinch to zoom, custom extra keys (F1-F12) |
+| Look | Themes and fonts |
+| Plugins | Error finder, web preview, backup and restore, AI helper |
+| Tools | Quick commands, share or save output |
+| Background | Ongoing notification and wake lock |
 
-## Requirements
-Android 8 or newer on a 64-bit ARM device. Internet is needed to install packages.
-
-## Installation
+## Install
 1. Download `rustdeck.apk` from [Releases](https://github.com/MohFahmiMc/rustdeck/releases/latest).
-2. Open the file and allow installation.
-3. Play Protect may warn because the app targets an older Android version, which is needed to run installed packages. Only install APKs from this repository.
+2. Allow installation. Play Protect may warn because the app targets an older Android version, which is needed to run packages.
+3. Open it with an internet connection.
+
+Requires Android 8+ and a 64-bit ARM device.
 
 ## Quick start
 ```bash
@@ -35,27 +41,17 @@ pkg install git python
 termux-setup-storage
 ```
 
-## Commands
-| Command | Description |
-|---|---|
-| `deck info` | Device information |
-| `deck size [DIR]` | Largest files and folders |
-| `termux-setup-storage` | Link and allow shared storage |
-| `rust-settings` | Open Settings |
-| `rust-update` | Check for updates |
-| `rust-toast TEXT` | Show a message |
-| `rust-help` | List commands |
+## Reach your original Termux
+In Termux: `pkg install openssh && passwd && sshd && termux-wake-lock`
+In RustDeck: `connect -termux-origin`
+
+Files stay in Termux. Termux must keep running in the background.
 
 ## Limitations
-- Runs through `proot`, so some programs are slower
-- No real root, Docker or systemd
-- Termux:API commands are not supported
+Runs through `proot` (slower than native), with no real root, Docker or systemd. Termux:API is not supported. Android may still stop background apps.
 
-## Building
-Run the **Release** workflow with the `KEY_B64` and `KEY_PASS` repository secrets.
+## Build
+Run the **Release** workflow with the `KEY_B64` and `KEY_PASS` secrets.
 
-## Credits
-[Termux](https://github.com/termux) (terminal view, bootstrap, packages) and [proot](https://github.com/termux/proot).
-
-## License
-[GPL-3.0](LICENSE) © MohFahmiMc
+## Credits and license
+[Termux](https://github.com/termux) and [proot](https://github.com/termux/proot). Licensed under [GPL-3.0](LICENSE).

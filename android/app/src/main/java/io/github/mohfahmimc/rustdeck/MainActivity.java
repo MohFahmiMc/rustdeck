@@ -72,50 +72,54 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         }
     }
 
+    private boolean downloading;
+
+    private void note(File home, String text) {
+        try (FileWriter w = new FileWriter(new File(home, "progress"))) {
+            w.write(text);
+        } catch (IOException ignored) { }
+    }
+
     private void download(File home) {
-        ProgressDialog bar = new ProgressDialog(this);
-        bar.setTitle("Downloading Linux (one time)");
-        bar.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
-        bar.setCancelable(false);
-        bar.show();
+        if (downloading) return;
+        downloading = true;
+        new File(home, "progress").delete();
         new Thread(() -> {
             File part = new File(home, "bootstrap.part");
-            try {
-                HttpURLConnection c = (HttpURLConnection) new URL(
-                        "https://github.com/MohFahmiMc/rustdeck/releases/download/boot-"
-                        + version().substring(2) + "/bootstrap.bin").openConnection();
-                c.setConnectTimeout(15000);
-                c.setReadTimeout(30000);
-                long total = c.getContentLengthLong(), done = 0;
-                java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
-                try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(part)) {
-                    byte[] buf = new byte[65536];
-                    int n;
-                    while ((n = in.read(buf)) > 0) {
-                        out.write(buf, 0, n);
-                        md.update(buf, 0, n);
-                        done += n;
-                        if (total > 0) bar.setProgress((int) (done * 100 / total));
+            for (int attempt = 0; attempt < 3; attempt++) {
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(
+                            "https://github.com/MohFahmiMc/rustdeck/releases/download/boot-"
+                            + version().substring(2) + "/bootstrap.bin").openConnection();
+                    c.setConnectTimeout(15000);
+                    c.setReadTimeout(30000);
+                    long total = c.getContentLengthLong(), done = 0;
+                    int last = -1, n;
+                    java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+                    try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(part)) {
+                        byte[] buf = new byte[65536];
+                        while ((n = in.read(buf)) > 0) {
+                            out.write(buf, 0, n);
+                            md.update(buf, 0, n);
+                            done += n;
+                            int pct = total > 0 ? (int) (done * 100 / total) : 0;
+                            if (pct != last) note(home, String.valueOf(last = pct));
+                        }
                     }
-                }
-                String hash = String.format("%064x", new java.math.BigInteger(1, md.digest()));
-                String want;
-                try (Scanner sc = new Scanner(getAssets().open("bootstrap.sha256"))) {
-                    want = sc.next();
-                }
-                if (!hash.equals(want) || !part.renameTo(new File(home, "bootstrap.bin")))
-                    throw new IOException("file is damaged");
-                runOnUiThread(() -> { bar.dismiss(); newSession(); });
-            } catch (Exception e) {
+                    String want;
+                    try (Scanner sc = new Scanner(getAssets().open("bootstrap.sha256"))) {
+                        want = sc.next();
+                    }
+                    String hash = String.format("%064x", new java.math.BigInteger(1, md.digest()));
+                    if (hash.equals(want) && part.renameTo(new File(home, "bootstrap.bin"))) {
+                        downloading = false;
+                        return;
+                    }
+                } catch (Exception ignored) { }
                 part.delete();
-                runOnUiThread(() -> {
-                    bar.dismiss();
-                    new AlertDialog.Builder(this).setTitle("Download failed")
-                            .setMessage(String.valueOf(e.getMessage())).setCancelable(false)
-                            .setPositiveButton("Retry", (d, w) -> newSession())
-                            .setNegativeButton("Close", (d, w) -> finish()).show();
-                });
             }
+            note(home, "fail");
+            downloading = false;
         }).start();
     }
 
@@ -124,7 +128,6 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         try {
             if (!new File(home, ".tx").exists() && !new File(home, "bootstrap.bin").exists()) {
                 download(home);
-                return;
             }
             copy("start.sh", new File(home, "start.sh"));
         } catch (IOException e) {
@@ -152,30 +155,45 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         drawer.addView(main, new DrawerLayout.LayoutParams(-1, -1));
         LinearLayout side = new LinearLayout(this);
         side.setOrientation(LinearLayout.VERTICAL);
-        side.setBackgroundColor(0xFF111111);
-        side.addView(item("⚙ SETTINGS", this::settings));
-        side.addView(item("🧩 PLUGINS", () -> startActivity(new Intent(this, PluginsActivity.class))));
-        side.addView(item("⚡ COMMANDS", this::commands));
-        side.addView(item("📤 OUTPUT", this::output));
+        side.setBackgroundColor(0xFF101010);
+        side.setPadding(dp(12), dp(16), dp(12), dp(12));
+        side.addView(label("RustDeck", 22, 0xFFFF8700));
+        side.addView(label("SESSIONS", 11, Color.GRAY));
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(list);
         side.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        LinearLayout bottom = new LinearLayout(this);
-        bottom.addView(item("KEYBOARD", () -> {
-            drawer.closeDrawers();
-            keyboard().toggleSoftInput(0, 0);
-        }), new LinearLayout.LayoutParams(0, -2, 1));
-        bottom.addView(item("NEW SESSION", () -> {
-            newSession();
-            drawer.closeDrawers();
-        }), new LinearLayout.LayoutParams(0, -2, 1));
-        side.addView(bottom);
-        DrawerLayout.LayoutParams lp = new DrawerLayout.LayoutParams((int) (270 * density), -1);
+        side.addView(entry("+  New session", () -> { newSession(); drawer.closeDrawers(); }));
+        side.addView(label("MENU", 11, Color.GRAY));
+        side.addView(entry("Keyboard", () -> { drawer.closeDrawers(); keyboard().toggleSoftInput(0, 0); }));
+        side.addView(entry("Quick commands", this::commands));
+        side.addView(entry("Share output", this::output));
+        side.addView(entry("Plugins", () -> startActivity(new Intent(this, PluginsActivity.class))));
+        side.addView(entry("Settings", this::settings));
+        DrawerLayout.LayoutParams lp = new DrawerLayout.LayoutParams(dp(270), -1);
         lp.gravity = Gravity.LEFT;
         drawer.addView(side, lp);
         return drawer;
+    }
+
+    private int dp(int v) { return (int) (v * density); }
+
+    private TextView label(String text, int sp, int color) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(sp);
+        t.setTextColor(color);
+        t.setPadding(dp(8), dp(12), dp(8), dp(8));
+        return t;
+    }
+
+    private Button entry(String text, Runnable action) {
+        Button b = item(text, action);
+        b.setAllCaps(false);
+        b.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
+        b.setPadding(dp(12), 0, dp(12), 0);
+        return b;
     }
 
     private Button item(String text, Runnable action) {
@@ -303,6 +321,15 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         startActivity(new Intent(this, SettingsActivity.class));
     }
 
+    private void term(String text) {
+        runOnUiThread(() -> {
+            if (session == null || session.getEmulator() == null) return;
+            byte[] b = text.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            session.getEmulator().append(b, b.length);
+            view.onScreenUpdated();
+        });
+    }
+
     private void checkUpdate(boolean quiet) {
         new Thread(() -> {
             try {
@@ -315,21 +342,16 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
                 }
                 JSONObject release = new JSONObject(body);
                 String tag = release.getString("tag_name");
+                if (tag.equals("v" + version())) {
+                    if (!quiet) term("\r\nRustDeck is up to date\r\n");
+                    return;
+                }
                 String url = release.getJSONArray("assets").getJSONObject(0)
                         .getString("browser_download_url");
-                runOnUiThread(() -> {
-                    if (isFinishing()) return;
-                    if (tag.equals("v" + version())) {
-                        if (!quiet) toast("Already up to date");
-                        return;
-                    }
-                    new AlertDialog.Builder(this).setTitle("Update " + tag)
-                            .setMessage("A new version is available.")
-                            .setPositiveButton("Update", (d, w) -> Updater.install(this, url))
-                            .setNegativeButton("Later", null).show();
-                });
+                term("\r\nUpdating RustDeck to " + tag + "\r\n");
+                runOnUiThread(() -> Updater.install(this, url, this::term));
             } catch (Exception e) {
-                if (!quiet) runOnUiThread(() -> toast("Update check failed"));
+                if (!quiet) term("\r\nUpdate check failed\r\n");
             }
         }).start();
     }

@@ -6,27 +6,26 @@ import android.content.pm.PackageInstaller;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
-import android.widget.Toast;
 import java.io.*;
 import java.net.*;
+import java.util.function.Consumer;
 
 class Updater {
-    static void install(Activity a, String url) {
+    private static boolean busy;
+
+    static void install(Activity a, String url, Consumer<String> log) {
         if (!a.getPackageManager().canRequestPackageInstalls()) {
-            Toast.makeText(a, "Allow installs, then tap Update again", Toast.LENGTH_LONG).show();
+            log.accept("Allow installs, then run: rust-update\r\n");
             a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.parse("package:" + a.getPackageName())));
             return;
         }
-        ProgressDialog bar = new ProgressDialog(a);
-        bar.setTitle("Updating RustDeck");
-        bar.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
-        bar.setCancelable(false);
-        bar.show();
+        if (busy) return;
+        busy = true;
         new Thread(() -> {
             try {
                 HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-                long total = c.getContentLengthLong();
+                long total = c.getContentLengthLong(), done = 0;
                 PackageInstaller pi = a.getPackageManager().getPackageInstaller();
                 int id = pi.createSession(new PackageInstaller.SessionParams(
                         PackageInstaller.SessionParams.MODE_FULL_INSTALL));
@@ -34,28 +33,26 @@ class Updater {
                     try (InputStream in = c.getInputStream();
                          OutputStream out = s.openWrite("apk", 0, -1)) {
                         byte[] buf = new byte[65536];
-                        long done = 0;
-                        int n;
+                        int n, last = -1;
                         while ((n = in.read(buf)) > 0) {
                             out.write(buf, 0, n);
                             done += n;
-                            if (total > 0) bar.setProgress((int) (done * 100 / total));
+                            int pct = total > 0 ? (int) (done * 100 / total) : 0;
+                            if (pct != last) log.accept("\rDownloading " + (last = pct) + "%");
                         }
                         s.fsync(out);
                     }
+                    log.accept("\r\nTap Install to finish. Your packages stay.\r\n");
                     int flags = PendingIntent.FLAG_UPDATE_CURRENT
                             | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
                     s.commit(PendingIntent.getActivity(a, 2,
                             new Intent(a, MainActivity.class).setAction("install"), flags)
                             .getIntentSender());
                 }
-                a.runOnUiThread(bar::dismiss);
             } catch (Exception e) {
-                a.runOnUiThread(() -> {
-                    bar.dismiss();
-                    Toast.makeText(a, "Update failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                });
+                log.accept("\r\nUpdate failed: " + e.getMessage() + "\r\n");
             }
+            busy = false;
         }).start();
     }
 }

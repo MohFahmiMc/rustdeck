@@ -1,3 +1,10 @@
+## Cleaner menu and auto update
+
+- Sessions separated from menu, no emoji
+- Setup and updates shown in the terminal
+- `connect -termux-origin` over SSH
+- Automatic cleanup, brighter prompt
+
 ## Termux browser
 
 - `connect-termux-origin` opens a read-only Termux browser

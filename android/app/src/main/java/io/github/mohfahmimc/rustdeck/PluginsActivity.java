@@ -75,11 +75,20 @@ public class PluginsActivity extends Activity {
             boolean have = file(id).exists();
             Button b = new Button(this);
             b.setAllCaps(false);
-            b.setText((have ? "✓ " : "") + label);
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setColor(0xFF1A1A1A);
+            bg.setCornerRadius(36);
+            b.setBackground(bg);
+            b.setTextColor(Color.WHITE);
+            b.setGravity(android.view.Gravity.LEFT);
+            b.setPadding(40, 32, 40, 32);
+            b.setText(label + (have ? "\nInstalled" : ""));
             b.setOnClickListener(v -> {
                 if (have) manage(id, p.optString("run")); else install(id);
             });
-            list.addView(b);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.setMargins(24, 16, 24, 0);
+            list.addView(b, lp);
         }
     }
 
