@@ -1,0 +1,12 @@
+target/
+Cargo.lock
+.gradle/
+build/
+jniLibs/
+android/app/src/main/assets/
+*.apk
+*.log
+*.p12
+*.pass
+*.pem
+key.sh
