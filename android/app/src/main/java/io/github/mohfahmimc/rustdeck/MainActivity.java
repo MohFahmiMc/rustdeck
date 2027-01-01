@@ -1,6 +1,6 @@
 package io.github.mohfahmimc.rustdeck;
 
-import android.app.Activity;
+import android.app.*;
 import android.content.*;
 import android.graphics.Color;
 import android.net.Uri;
@@ -9,64 +9,77 @@ import android.util.Log;
 import android.view.*;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
+import androidx.drawerlayout.widget.DrawerLayout;
 import com.termux.terminal.*;
 import com.termux.view.*;
 import java.io.*;
+import java.net.*;
 import java.util.*;
-import androidx.drawerlayout.widget.DrawerLayout;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity implements TerminalViewClient, TerminalSessionClient {
+    private static final String LATEST =
+            "https://api.github.com/repos/MohFahmiMc/rustdeck/releases/latest";
     private TerminalView view;
     private TerminalSession session;
     private final List<TerminalSession> sessions = new ArrayList<>();
     private DrawerLayout drawer;
-    private LinearLayout list;
-    private float font;
+    private LinearLayout list, keys;
+    private SharedPreferences prefs;
+    private float font, density;
     private boolean ctrl, alt;
     private Button ctrlKey, altKey;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        prefs = getPreferences(MODE_PRIVATE);
+        density = getResources().getDisplayMetrics().density;
+        font = prefs.getFloat("font", 13);
+
         view = new TerminalView(this, null);
         view.setTerminalViewClient(this);
-        font = 13 * getResources().getDisplayMetrics().density;
-        view.setTextSize((int) font);
+        view.setTextSize((int) (font * density));
         view.setFocusable(true);
         view.setFocusableInTouchMode(true);
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
-        root.setFitsSystemWindows(true);
-        root.addView(view, new LinearLayout.LayoutParams(-1, 0, 1));
-        root.addView(row("ESC", "/", "-", "|", "HOME", "↑", "END", "PGUP"));
-        root.addView(row("TAB", "CTRL", "ALT", "ENTER", "←", "↓", "→", "PGDN"));
-        setContentView(menu(root));
+        keys = new LinearLayout(this);
+        keys.setOrientation(LinearLayout.VERTICAL);
+        keys.addView(row("ESC", "/", "-", "|", "HOME", "↑", "END", "PGUP"));
+        keys.addView(row("TAB", "CTRL", "ALT", "ENTER", "←", "↓", "→", "PGDN"));
 
-        start();
+        LinearLayout main = new LinearLayout(this);
+        main.setOrientation(LinearLayout.VERTICAL);
+        main.setBackgroundColor(Color.BLACK);
+        main.addView(view, new LinearLayout.LayoutParams(-1, 0, 1));
+        main.addView(keys);
+
+        setContentView(menu(main));
+        apply();
+        newSession();
         view.requestFocus();
-        askStorage();
+        if (!prefs.getBoolean("asked", false)) {
+            prefs.edit().putBoolean("asked", true).apply();
+            askStorage();
+        }
+        checkUpdate(true);
     }
 
-    private void start() {
+    private void newSession() {
         File home = getFilesDir();
         try {
-            copy("bootstrap.bin", new File(home, "bootstrap.bin"));
+            if (!new File(home, ".tx").exists()) copy("bootstrap.bin", new File(home, "bootstrap.bin"));
             copy("start.sh", new File(home, "start.sh"));
         } catch (IOException e) {
-            Toast.makeText(this, e.toString(), Toast.LENGTH_LONG).show();
+            toast(e.toString());
         }
-        String[] env = {
-            "HOME=" + home.getPath(),
-            "LIB=" + getApplicationInfo().nativeLibraryDir,
-            "TERM=xterm-256color",
-            "PATH=/system/bin"
-        };
-        session = new TerminalSession("/system/bin/sh", home.getPath(),
+        String[] env = {"HOME=" + home.getPath(),
+                "LIB=" + getApplicationInfo().nativeLibraryDir,
+                "TERM=xterm-256color", "PATH=/system/bin"};
+        TerminalSession s = new TerminalSession("/system/bin/sh", home.getPath(),
                 new String[]{"sh", new File(home, "start.sh").getPath()}, env, 2000, this);
-        sessions.add(session);
-        show(session);
+        sessions.add(s);
+        show(s);
     }
 
     private void copy(String name, File to) throws IOException {
@@ -80,29 +93,26 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         drawer = new DrawerLayout(this);
         drawer.setFitsSystemWindows(true);
         drawer.addView(main, new DrawerLayout.LayoutParams(-1, -1));
-
         LinearLayout side = new LinearLayout(this);
         side.setOrientation(LinearLayout.VERTICAL);
-        side.setBackgroundColor(Color.BLACK);
+        side.setBackgroundColor(0xFF111111);
+        side.addView(item("⚙ SETTINGS", this::settings));
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
-        ScrollView sc = new ScrollView(this);
-        sc.addView(list);
-        side.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1));
-
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(list);
+        side.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         LinearLayout bottom = new LinearLayout(this);
         bottom.addView(item("KEYBOARD", () -> {
             drawer.closeDrawers();
-            ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).toggleSoftInput(0, 0);
+            keyboard().toggleSoftInput(0, 0);
         }), new LinearLayout.LayoutParams(0, -2, 1));
         bottom.addView(item("NEW SESSION", () -> {
-            start();
+            newSession();
             drawer.closeDrawers();
         }), new LinearLayout.LayoutParams(0, -2, 1));
         side.addView(bottom);
-
-        DrawerLayout.LayoutParams lp = new DrawerLayout.LayoutParams(
-                (int) (260 * getResources().getDisplayMetrics().density), -1);
+        DrawerLayout.LayoutParams lp = new DrawerLayout.LayoutParams((int) (270 * density), -1);
         lp.gravity = Gravity.LEFT;
         drawer.addView(side, lp);
         return drawer;
@@ -124,28 +134,121 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         for (int i = 0; i < sessions.size(); i++) {
             TerminalSession t = sessions.get(i);
             Button b = item("[" + (i + 1) + "]", () -> { show(t); drawer.closeDrawers(); });
+            b.setOnLongClickListener(v -> { t.finishIfRunning(); return true; });
             if (t == s) b.setBackgroundColor(0xFF333333);
             list.addView(b);
         }
     }
 
+    private void settings() {
+        String[] items = {"Bigger text", "Smaller text", "Show / hide extra keys",
+                "Keep screen on: " + (prefs.getBoolean("awake", false) ? "ON" : "OFF"),
+                "Storage permission", "Check for update", "About"};
+        new AlertDialog.Builder(this).setTitle("Settings").setItems(items, (d, i) -> {
+            if (i == 0) zoom(1);
+            if (i == 1) zoom(-1);
+            if (i == 2) flip("hideKeys");
+            if (i == 3) flip("awake");
+            if (i == 4) askStorage();
+            if (i == 5) checkUpdate(false);
+            if (i == 6) about();
+        }).show();
+    }
+
+    private void flip(String key) {
+        prefs.edit().putBoolean(key, !prefs.getBoolean(key, false)).apply();
+        apply();
+    }
+
+    private void apply() {
+        keys.setVisibility(prefs.getBoolean("hideKeys", false) ? View.GONE : View.VISIBLE);
+        view.setKeepScreenOn(prefs.getBoolean("awake", false));
+    }
+
+    private void zoom(int step) {
+        font = Math.max(7, Math.min(32, font + step));
+        prefs.edit().putFloat("font", font).apply();
+        view.setTextSize((int) (font * density));
+    }
+
+    private String version() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "?";
+        }
+    }
+
+    private void about() {
+        new AlertDialog.Builder(this).setTitle("RustDeck " + version())
+                .setMessage("A lightweight terminal.\n\nUses Termux terminal-view (Apache 2.0), "
+                        + "the Termux bootstrap and proot (GPL).")
+                .setPositiveButton("OK", null).show();
+    }
+
+    private void checkUpdate(boolean quiet) {
+        new Thread(() -> {
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(LATEST).openConnection();
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(8000);
+                String body;
+                try (Scanner sc = new Scanner(c.getInputStream(), "UTF-8")) {
+                    body = sc.useDelimiter("\\A").next();
+                }
+                JSONObject release = new JSONObject(body);
+                String tag = release.getString("tag_name");
+                String url = release.getJSONArray("assets").getJSONObject(0)
+                        .getString("browser_download_url");
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    if (tag.equals("v" + version())) {
+                        if (!quiet) toast("Already up to date");
+                        return;
+                    }
+                    new AlertDialog.Builder(this).setTitle("Update " + tag)
+                            .setMessage("A new version is available.")
+                            .setPositiveButton("Download", (d, w) ->
+                                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))))
+                            .setNegativeButton("Later", null).show();
+                });
+            } catch (Exception e) {
+                if (!quiet) runOnUiThread(() -> toast("Update check failed"));
+            }
+        }).start();
+    }
+
+    private void askStorage() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            startActivity(new Intent("android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION",
+                    Uri.parse("package:" + getPackageName())));
+        } else {
+            requestPermissions(new String[]{"android.permission.WRITE_EXTERNAL_STORAGE"}, 1);
+        }
+    }
+
+    private void toast(String text) {
+        Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
+    }
+
+    private InputMethodManager keyboard() {
+        return (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+    }
+
     @Override
     public void onBackPressed() {
         if (drawer.isDrawerOpen(Gravity.LEFT)) drawer.closeDrawers();
-        else super.onBackPressed();
+        else moveTaskToBack(true);
     }
 
     private LinearLayout row(String... labels) {
         LinearLayout row = new LinearLayout(this);
         for (String label : labels) {
-            Button b = new Button(this, null, android.R.attr.borderlessButtonStyle);
-            b.setText(label);
+            Button b = item(label, () -> press(label));
             b.setTextSize(12);
-            b.setTextColor(Color.WHITE);
             b.setPadding(0, 0, 0, 0);
             b.setMinWidth(0);
             b.setMinimumWidth(0);
-            b.setOnClickListener(v -> press(label));
             if (label.equals("CTRL")) ctrlKey = b;
             if (label.equals("ALT")) altKey = b;
             row.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
@@ -154,7 +257,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     }
 
     private void press(String label) {
-        int code = 0;
+        int code;
         switch (label) {
             case "CTRL": ctrl = !ctrl; paint(); return;
             case "ALT": alt = !alt; paint(); return;
@@ -171,40 +274,24 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
             case "→": code = KeyEvent.KEYCODE_DPAD_RIGHT; break;
             default: session.write(label); return;
         }
-        int mods = (ctrl ? KeyHandler.KEYMOD_CTRL : 0) | (alt ? KeyHandler.KEYMOD_ALT : 0);
-        view.handleKeyCode(code, mods);
+        view.handleKeyCode(code, (ctrl ? KeyHandler.KEYMOD_CTRL : 0) | (alt ? KeyHandler.KEYMOD_ALT : 0));
         ctrl = alt = false;
         paint();
     }
 
     private void paint() {
-        ctrlKey.setTextColor(ctrl ? Color.CYAN : Color.WHITE);
-        altKey.setTextColor(alt ? Color.CYAN : Color.WHITE);
+        ctrlKey.setTextColor(ctrl ? Color.GREEN : Color.WHITE);
+        altKey.setTextColor(alt ? Color.GREEN : Color.WHITE);
     }
 
-    private void askStorage() {
-        SharedPreferences prefs = getPreferences(MODE_PRIVATE);
-        if (prefs.getBoolean("asked", false)) return;
-        prefs.edit().putBoolean("asked", true).apply();
-        if (Build.VERSION.SDK_INT >= 30) {
-            startActivity(new Intent("android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION",
-                    Uri.parse("package:" + getPackageName())));
-        } else {
-            requestPermissions(new String[]{"android.permission.WRITE_EXTERNAL_STORAGE"}, 1);
-        }
-    }
-
-    // terminal view
     public float onScale(float scale) {
         if (scale > 0.9f && scale < 1.1f) return scale;
-        float d = getResources().getDisplayMetrics().density;
-        font = Math.max(7 * d, Math.min(32 * d, font * (scale > 1 ? 1.1f : 0.9f)));
-        view.setTextSize((int) font);
+        zoom(scale > 1 ? 1 : -1);
         return 1.0f;
     }
     public void onSingleTapUp(MotionEvent e) {
         view.requestFocus();
-        ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(view, 0);
+        keyboard().showSoftInput(view, 0);
     }
     public boolean shouldBackButtonBeMappedToEscape() { return false; }
     public boolean shouldEnforceCharBasedInput() { return true; }
@@ -225,9 +312,16 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     }
     public void onEmulatorSet() { }
 
-    // terminal session
     public void onTextChanged(TerminalSession s) { if (s == session) view.onScreenUpdated(); }
-    public void onTitleChanged(TerminalSession s) { }
+    public void onTitleChanged(TerminalSession s) {
+        String t = s.getTitle();
+        if (t == null || !t.startsWith("rust:")) return;
+        if (t.equals("rust:storage")) askStorage();
+        else if (t.equals("rust:settings")) settings();
+        else if (t.equals("rust:update")) checkUpdate(false);
+        else if (t.equals("rust:about")) about();
+        else if (t.startsWith("rust:toast:")) toast(t.substring(11));
+    }
     public void onSessionFinished(TerminalSession s) {
         sessions.remove(s);
         if (sessions.isEmpty()) finish();
@@ -249,7 +343,6 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     public void setTerminalShellPid(TerminalSession s, int pid) { }
     public Integer getTerminalCursorStyle() { return null; }
 
-    // logs
     public void logError(String tag, String m) { Log.e(tag, m); }
     public void logWarn(String tag, String m) { Log.w(tag, m); }
     public void logInfo(String tag, String m) { Log.i(tag, m); }

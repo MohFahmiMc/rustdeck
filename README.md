@@ -1,21 +1,30 @@
+<div align="center">
+
 # 🦀 RustDeck
 
-A lightweight Termux companion shell written in Rust, by [MohFahmiMc](https://github.com/MohFahmiMc).
+**A lightweight terminal for Android**
+
+[![Release](https://img.shields.io/github/v/release/MohFahmiMc/rustdeck)](https://github.com/MohFahmiMc/rustdeck/releases/latest)
+
+[Download APK](https://github.com/MohFahmiMc/rustdeck/releases/latest)
+
+</div>
 
 ## Features
-- Real bash: pipes, history, Tab completion
-- Colored prompt with git branch
-- `deck` commands for phone features
-- Built on GitHub Actions, no local Rust needed
-
-## Requirements
-Termux on a 64-bit (aarch64) phone. Phone features also need the Termux:API app and `pkg install termux-api`.
+- Termux bootstrap: `bash`, `pkg`, `apt`, `nano`
+- Multiple sessions, pinch to zoom, extra keys
+- Settings menu and update check
+- Commands: `rust-storage`, `rust-settings`, `rust-update`, `rust-toast`
 
 ## Install
-```bash
-gh run download -R MohFahmiMc/rustdeck -n rustdeck -D ~/deck-dl
-install -m 755 ~/deck-dl/rustdeck $PREFIX/bin/rustdeck
-```
+Download the APK from Releases. Android 8+, 64-bit ARM.
+Play Protect may warn because the app targets an older Android version (needed to run installed packages).
 
-## Usage
-Run `rustdeck`, then `deck help`.
+## Build
+Run the **Release** workflow. It needs the `KEY_B64` and `KEY_PASS` secrets.
+
+## Credits
+[Termux](https://github.com/termux) terminal components and packages, and proot.
+
+## Author
+[MohFahmiMc](https://github.com/MohFahmiMc)
