@@ -46,11 +46,11 @@ grep -q '38;5;40' $B/files/home/.bashrc 2>/dev/null ||
 if [ "$(cat .ver 2>/dev/null)" != "$VER $LIB" ]; then
 cat > $U/etc/motd <<'M'
 
-  ██▄
+[38;5;208m  ██▄
     ▀██▄
     ▄██▀
   ██▀   ▄▄▄▄▄▄
-  R U S T D E C K
+  R U S T D E C K[0m
 
 Welcome to RustDeck!
 
