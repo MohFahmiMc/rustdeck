@@ -24,4 +24,5 @@ jobs:
       - run: |
           cp android/app/build/outputs/apk/release/app-release.apk rustdeck.apk
           awk '/^## /{n++} n==1' CHANGELOG.md > notes.md
+          gh release create "boot-$GITHUB_RUN_NUMBER" bootstrap.bin --latest=false --title "Bootstrap $GITHUB_RUN_NUMBER" --notes "Downloaded by the app"
           gh release create "v1.$GITHUB_RUN_NUMBER" rustdeck.apk --title "RustDeck 1.$GITHUB_RUN_NUMBER" --notes-file notes.md

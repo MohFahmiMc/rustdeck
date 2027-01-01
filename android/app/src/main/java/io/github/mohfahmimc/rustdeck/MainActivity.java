@@ -72,10 +72,60 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         }
     }
 
+    private void download(File home) {
+        ProgressDialog bar = new ProgressDialog(this);
+        bar.setTitle("Downloading Linux (one time)");
+        bar.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+        bar.setCancelable(false);
+        bar.show();
+        new Thread(() -> {
+            File part = new File(home, "bootstrap.part");
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(
+                        "https://github.com/MohFahmiMc/rustdeck/releases/download/boot-"
+                        + version().substring(2) + "/bootstrap.bin").openConnection();
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(30000);
+                long total = c.getContentLengthLong(), done = 0;
+                java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+                try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(part)) {
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                        md.update(buf, 0, n);
+                        done += n;
+                        if (total > 0) bar.setProgress((int) (done * 100 / total));
+                    }
+                }
+                String hash = String.format("%064x", new java.math.BigInteger(1, md.digest()));
+                String want;
+                try (Scanner sc = new Scanner(getAssets().open("bootstrap.sha256"))) {
+                    want = sc.next();
+                }
+                if (!hash.equals(want) || !part.renameTo(new File(home, "bootstrap.bin")))
+                    throw new IOException("file is damaged");
+                runOnUiThread(() -> { bar.dismiss(); newSession(); });
+            } catch (Exception e) {
+                part.delete();
+                runOnUiThread(() -> {
+                    bar.dismiss();
+                    new AlertDialog.Builder(this).setTitle("Download failed")
+                            .setMessage(String.valueOf(e.getMessage())).setCancelable(false)
+                            .setPositiveButton("Retry", (d, w) -> newSession())
+                            .setNegativeButton("Close", (d, w) -> finish()).show();
+                });
+            }
+        }).start();
+    }
+
     private void newSession() {
         File home = getFilesDir();
         try {
-            if (!new File(home, ".tx").exists()) copy("bootstrap.bin", new File(home, "bootstrap.bin"));
+            if (!new File(home, ".tx").exists() && !new File(home, "bootstrap.bin").exists()) {
+                download(home);
+                return;
+            }
             copy("start.sh", new File(home, "start.sh"));
         } catch (IOException e) {
             toast(e.toString());

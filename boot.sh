@@ -24,7 +24,8 @@ while IFS= read -r l || [ -n "$l" ]; do
 done < SYMLINKS.txt
 rm SYMLINKS.txt
 chmod -R u+rwx .
-tar -czf $A/assets/bootstrap.bin .
+tar -czf $GITHUB_WORKSPACE/bootstrap.bin .
+sha256sum $GITHUB_WORKSPACE/bootstrap.bin | cut -c1-64 > $A/assets/bootstrap.sha256
 
 cd "$GITHUB_WORKSPACE"
 rustup target add aarch64-linux-android

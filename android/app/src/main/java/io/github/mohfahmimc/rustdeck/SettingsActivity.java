@@ -50,6 +50,10 @@ public class SettingsActivity extends Activity {
             finish();
         });
 
+        card("Run in background", "Open app info, set battery to Unrestricted", () -> startActivity(new Intent(
+                android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + getPackageName()))));
+
         header("ABOUT");
         String version = "?";
         try {
