@@ -155,6 +155,8 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         side.setBackgroundColor(0xFF111111);
         side.addView(item("⚙ SETTINGS", this::settings));
         side.addView(item("🧩 PLUGINS", () -> startActivity(new Intent(this, PluginsActivity.class))));
+        side.addView(item("⚡ COMMANDS", this::commands));
+        side.addView(item("📤 OUTPUT", this::output));
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         ScrollView scroll = new ScrollView(this);
@@ -198,6 +200,61 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         }
     }
 
+    private void commands() {
+        String saved = prefs.getString("quick", "pkg update && pkg upgrade\ngit status\ngit pull");
+        String[] list = saved.split("\n");
+        new AlertDialog.Builder(this).setTitle("Quick commands")
+                .setItems(list, (d, i) -> {
+                    drawer.closeDrawers();
+                    session.write(list[i] + "\n");
+                })
+                .setNeutralButton("Edit", (d, w) -> {
+                    EditText in = new EditText(this);
+                    in.setText(saved);
+                    new AlertDialog.Builder(this).setTitle("One command per line").setView(in)
+                            .setPositiveButton("Save", (a, b) -> prefs.edit()
+                                    .putString("quick", in.getText().toString()).apply())
+                            .setNegativeButton("Cancel", null).show();
+                }).show();
+    }
+
+    private void output() {
+        if (session.getEmulator() == null) return;
+        String text = session.getEmulator().getScreen().getTranscriptText();
+        new AlertDialog.Builder(this).setTitle("Terminal output")
+                .setItems(new String[]{"Share", "Save to Download"}, (d, i) -> {
+                    if (i == 0) {
+                        startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND)
+                                .setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Share"));
+                        return;
+                    }
+                    File out = new File(Environment.getExternalStoragePublicDirectory(
+                            Environment.DIRECTORY_DOWNLOADS),
+                            "rustdeck-" + System.currentTimeMillis() + ".txt");
+                    try (FileWriter w = new FileWriter(out)) {
+                        w.write(text);
+                        toast("Saved: " + out.getName());
+                    } catch (IOException e) {
+                        toast("Allow storage first: termux-setup-storage");
+                    }
+                }).show();
+    }
+
+    private void font() {
+        int choice = prefs.getInt("face", 0);
+        android.graphics.Typeface face = android.graphics.Typeface.MONOSPACE;
+        File custom = new File(getFilesDir(), "tx/files/home/font.ttf");
+        if (choice == 1) face = android.graphics.Typeface.create("serif-monospace", 0);
+        if (choice == 2 && custom.exists()) {
+            try {
+                face = android.graphics.Typeface.createFromFile(custom);
+            } catch (RuntimeException e) {
+                toast("font.ttf is not a valid font");
+            }
+        }
+        view.setTypeface(face);
+    }
+
     private void settings() {
         startActivity(new Intent(this, SettingsActivity.class));
     }
@@ -222,6 +279,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
 
     private void apply() {
         theme();
+        font();
         buildKeys();
         keys.setVisibility(prefs.getBoolean("hideKeys", false) ? View.GONE : View.VISIBLE);
         view.setKeepScreenOn(prefs.getBoolean("awake", false));

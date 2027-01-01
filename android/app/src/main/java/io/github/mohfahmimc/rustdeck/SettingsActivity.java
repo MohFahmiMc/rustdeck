@@ -41,6 +41,12 @@ public class SettingsActivity extends Activity {
             prefs.edit().putInt("theme", (theme + 1) % names.length).apply();
             draw();
         });
+        String[] faces = {"Mono", "Serif mono", "Custom (~/font.ttf)"};
+        int face = prefs.getInt("face", 0) % faces.length;
+        card("Font: " + faces[face], "Tap to change", () -> {
+            prefs.edit().putInt("face", (face + 1) % faces.length).apply();
+            draw();
+        });
         card("Customize keys", "One line per row, space between keys", this::editKeys);
 
         header("SYSTEM");
