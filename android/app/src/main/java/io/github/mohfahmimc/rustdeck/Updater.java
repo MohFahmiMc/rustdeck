@@ -38,7 +38,13 @@ class Updater {
                             out.write(buf, 0, n);
                             done += n;
                             int pct = total > 0 ? (int) (done * 100 / total) : 0;
-                            if (pct != last) log.accept("\rDownloading " + (last = pct) + "%");
+                            if (pct != last) {
+                                last = pct;
+                                String full = "████████████████████", empty = "░░░░░░░░░░░░░░░░░░░░";
+                                int f = pct / 5;
+                                log.accept("\r\u001b[38;5;40m" + full.substring(0, f)
+                                        + empty.substring(f) + "\u001b[0m " + pct + "%");
+                            }
                         }
                         s.fsync(out);
                     }

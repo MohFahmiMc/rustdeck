@@ -65,30 +65,50 @@ public class PluginsActivity extends Activity {
         return new File(getFilesDir(), "tx/files/usr/bin/rp-" + id);
     }
 
+    private boolean installedOnly;
+
+    private void card(String title, String sub, int color, Runnable action) {
+        TextView t = new TextView(this);
+        android.text.SpannableString text = new android.text.SpannableString(title + "\n" + sub);
+        text.setSpan(new android.text.style.ForegroundColorSpan(Color.GRAY),
+                title.length(), text.length(), 0);
+        text.setSpan(new android.text.style.RelativeSizeSpan(0.85f),
+                title.length(), text.length(), 0);
+        t.setText(text);
+        t.setTextSize(16);
+        t.setTextColor(color);
+        t.setPadding(40, 32, 40, 32);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xFF161616);
+        bg.setCornerRadius(36);
+        t.setBackground(bg);
+        t.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(24, 16, 24, 0);
+        list.addView(t, lp);
+    }
+
     private void draw() {
         list.removeAllViews();
+        card(installedOnly ? "Showing: Installed" : "Showing: All",
+                all.length() + " plugins, tap to switch", 0xFFFF8700, () -> {
+            installedOnly = !installedOnly;
+            draw();
+        });
         for (int i = 0; i < all.length(); i++) {
             JSONObject p = all.optJSONObject(i);
-            String id = p.optString("id");
-            String label = p.optString("name") + "\n" + p.optString("desc");
-            if (!id.matches("[a-z0-9-]+") || !label.toLowerCase().contains(query)) continue;
+            String id = p.optString("id"), name = p.optString("name"), desc = p.optString("desc");
+            if (!id.matches("[a-z0-9-]+")
+                    || !(name + " " + desc).toLowerCase().contains(query)) continue;
             boolean have = file(id).exists();
-            Button b = new Button(this);
-            b.setAllCaps(false);
-            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-            bg.setColor(0xFF1A1A1A);
-            bg.setCornerRadius(36);
-            b.setBackground(bg);
-            b.setTextColor(Color.WHITE);
-            b.setGravity(android.view.Gravity.LEFT);
-            b.setPadding(40, 32, 40, 32);
-            b.setText(label + (have ? "\nInstalled" : ""));
-            b.setOnClickListener(v -> {
+            if (installedOnly && !have) continue;
+            card(name + (have ? "  (installed)" : ""), desc, have ? 0xFF4ADE80 : Color.WHITE, () -> {
                 if (have) manage(id, p.optString("run")); else install(id);
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-            lp.setMargins(24, 16, 24, 0);
-            list.addView(b, lp);
+        }
+        if (query.matches("[a-z0-9+.-]+")) {
+            card("Search packages: " + query, "Runs pkg search in the terminal", 0xFFFF8700,
+                    () -> send("pkg search " + query + "\n"));
         }
     }
 

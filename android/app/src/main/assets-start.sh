@@ -7,12 +7,18 @@ U=$B/files/usr
 step() { printf '  \033[38;5;208m[%s/3]\033[0m %s\n' "$1" "$2"; }
 
 if [ ! -f .tx ]; then
+  printf '\n  Downloading Linux\n\n'
   while [ ! -f bootstrap.bin ]; do
     p=$(cat progress 2>/dev/null)
     if [ "$p" = fail ]; then
       printf '\nDownload failed. Check internet, then reopen.\n'; read x; exit 1
     fi
-    printf '\r  Downloading Linux... %s%%  ' "${p:-0}"
+    bar=; i=0
+    while [ $i -lt 20 ]; do
+      if [ $i -lt $(( ${p:-0} / 5 )) ]; then bar="$bar█"; else bar="$bar░"; fi
+      i=$((i+1))
+    done
+    printf '\r  \033[38;5;40m%s\033[0m %3s%% ' "$bar" "${p:-0}"
     sleep 0.5
   done
 fi
@@ -38,6 +44,13 @@ grep -q '38;5;40' $B/files/home/.bashrc 2>/dev/null ||
   echo "PS1='\[\e[38;5;40m\]\w \$\[\e[0m\] '" >> $B/files/home/.bashrc
 
 cat > $U/etc/motd <<'M'
+[38;5;208m
+  ██▄
+    ▀██▄
+    ▄██▀
+  ██▀   ▄▄▄▄▄▄
+[1m  R U S T D E C K[0m
+
 Welcome to RustDeck!
 
 Working with packages:

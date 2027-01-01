@@ -40,5 +40,29 @@
   "name": "AI Helper",
   "desc": "Ask Claude (your own paid API key)",
   "run": "rp-ai "
+ },
+ {
+  "id": "node",
+  "name": "Node.js Setup",
+  "desc": "Install Node.js and npm",
+  "run": "rp-node\n"
+ },
+ {
+  "id": "git",
+  "name": "Git Setup",
+  "desc": "Install Git and set your name",
+  "run": "rp-git\n"
+ },
+ {
+  "id": "info",
+  "name": "System Info",
+  "desc": "Device and disk usage",
+  "run": "rp-info\n"
+ },
+ {
+  "id": "micro",
+  "name": "Micro Editor",
+  "desc": "Easy editor with PC shortcuts",
+  "run": "rp-micro\n"
  }
 ]

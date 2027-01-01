@@ -25,9 +25,11 @@ public class TermuxFilesActivity extends Activity {
         String saved = getPreferences(MODE_PRIVATE).getString("tree", null);
         if (saved != null) open(Uri.parse(saved));
         else {
-            Toast.makeText(this, "Open the side menu, choose Termux, then Use this folder",
+            Toast.makeText(this, "Tap Use this folder",
                     Toast.LENGTH_LONG).show();
-            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 1);
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).putExtra(
+                    DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri(
+                    "com.termux.documents", "/data/data/com.termux/files/home")), 1);
         }
     }
 
