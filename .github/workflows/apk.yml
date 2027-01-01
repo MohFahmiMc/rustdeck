@@ -9,7 +9,7 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
-      - run: bash nano.sh
+      - run: mkdir -p android/app/src/main/assets && cp android/app/src/main/assets-start.sh android/app/src/main/assets/start.sh && bash alpine.sh
       - run: gradle -p android assembleDebug
       - uses: actions/upload-artifact@v6
         with:

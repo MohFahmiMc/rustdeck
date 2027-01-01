@@ -51,43 +51,29 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
 
     private void start() {
         File home = getFilesDir();
-        File rc = new File(home, ".deckrc");
-        File storage = new File(home, "storage");
-        storage.mkdirs();
-        String[][] links = {{"shared", ""}, {"downloads", "/Download"},
-                {"dcim", "/DCIM"}, {"music", "/Music"}};
-        for (String[] l : links) {
-            try {
-                android.system.Os.symlink("/storage/emulated/0" + l[1],
-                        new File(storage, l[0]).getPath());
-            } catch (android.system.ErrnoException ignored) { }
-        }
-        try (FileWriter w = new FileWriter(rc)) {
-            w.write("HOME=$(cd \"$HOME\" && pwd -P); cd\n"
-                + "p() { case $PWD in (\"$HOME\"*) print -rn -- \"~${PWD#$HOME}\";; "
-                + "(*) print -rn -- \"$PWD\";; esac; }\n"
-                + "E=$(print '\\033'); S=$(print '\\001'); R=$(print '\\r')\n"
-                + "PS1=\"$S$R$S$E[1;32m$S\\$(p)$S$E[0m$S \\$ \"\n"
-                + "alias ls='ls --color=auto'\n"
-                + "alias ll='ls -la'\n"
-                + "alias nano='" + getApplicationInfo().nativeLibraryDir + "/libnano.so'\n"
-                + "echo 'Welcome to RustDeck!'\n"
-                + "[ -f ~/.myrc ] && . ~/.myrc\n");
+        try {
+            copy("alpine.bin", new File(home, "alpine.bin"));
+            copy("start.sh", new File(home, "start.sh"));
         } catch (IOException e) {
             Toast.makeText(this, e.toString(), Toast.LENGTH_LONG).show();
         }
-        Map<String, String> env = new HashMap<>(System.getenv());
-        env.put("HOME", home.getPath());
-        env.put("ENV", rc.getPath());
-        env.put("TERM", "xterm-256color");
-        env.put("TMPDIR", getCacheDir().getPath());
-        List<String> list = new ArrayList<>();
-        for (Map.Entry<String, String> e : env.entrySet()) list.add(e.getKey() + "=" + e.getValue());
-
+        String[] env = {
+            "HOME=" + home.getPath(),
+            "LIB=" + getApplicationInfo().nativeLibraryDir,
+            "TERM=xterm-256color",
+            "PATH=/system/bin"
+        };
         session = new TerminalSession("/system/bin/sh", home.getPath(),
-                new String[]{"sh"}, list.toArray(new String[0]), 2000, this);
+                new String[]{"sh", new File(home, "start.sh").getPath()}, env, 2000, this);
         sessions.add(session);
         show(session);
+    }
+
+    private void copy(String name, File to) throws IOException {
+        try (InputStream in = getAssets().open(name)) {
+            java.nio.file.Files.copy(in, to.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }
     }
 
     private View menu(View main) {
