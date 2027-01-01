@@ -1,0 +1,18 @@
+## Settings, Rust tools and polish
+
+### Added
+- Full Settings page with About, developer and repository links
+- `deck info` and `deck size`, a small tool written in Rust
+- `termux-setup-storage` command
+- New first-run setup screen with progress steps
+- Logo, README and GPL-3.0 license
+
+### Changed
+- Storage permission is no longer requested on first launch
+- Termux-style welcome message
+- Dark green prompt
+
+## Earlier development
+- Termux bootstrap with `pkg`, `apt` and `bash`
+- Multiple sessions, extra keys, pinch to zoom
+- Signed releases and in-app update check

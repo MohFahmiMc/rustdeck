@@ -1,0 +1,122 @@
+package io.github.mohfahmimc.rustdeck;
+
+import android.app.Activity;
+import android.content.*;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.*;
+import android.view.Gravity;
+import android.widget.*;
+
+public class SettingsActivity extends Activity {
+    private static final String REPO = "https://github.com/MohFahmiMc/rustdeck";
+    private SharedPreferences prefs;
+    private LinearLayout page;
+    private float d;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        d = getResources().getDisplayMetrics().density;
+        prefs = getSharedPreferences("MainActivity", MODE_PRIVATE);
+        draw();
+    }
+
+    private void draw() {
+        page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(16), dp(16), dp(16), dp(32));
+        text("Settings", 30, Color.WHITE);
+
+        header("APPEARANCE");
+        float font = prefs.getFloat("font", 13);
+        card("Text size: " + (int) font, "Tap to make bigger", () -> size(font >= 24 ? 9 : font + 1));
+        toggle("Extra keys row", "ESC, CTRL, arrows", "hideKeys", true);
+        toggle("Keep screen on", "While RustDeck is open", "awake", false);
+
+        header("SYSTEM");
+        card("Storage access", "Open Android permission", this::storage);
+        card("Check for update", "Look for a new release", () -> {
+            prefs.edit().putBoolean("check", true).apply();
+            finish();
+        });
+
+        header("ABOUT");
+        String version = "?";
+        try {
+            version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception ignored) { }
+        card("RustDeck " + version, "A lightweight terminal for Android", null);
+        card("Developer", "github.com/MohFahmiMc", () -> open("https://github.com/MohFahmiMc"));
+        card("Repository", "Source code", () -> open(REPO));
+        card("Report a problem", "Open an issue", () -> open(REPO + "/issues"));
+        card("License", "GPL-3.0", () -> open(REPO + "/blob/main/LICENSE"));
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(Color.BLACK);
+        scroll.setFitsSystemWindows(true);
+        scroll.addView(page);
+        setContentView(scroll);
+    }
+
+    private int dp(int v) { return (int) (v * d); }
+
+    private TextView text(String s, int sp, int color) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(sp);
+        t.setTextColor(color);
+        page.addView(t);
+        return t;
+    }
+
+    private void header(String s) {
+        text(s, 12, 0xFFFF8700).setPadding(dp(4), dp(22), 0, dp(4));
+    }
+
+    private LinearLayout card(String title, String sub, Runnable action) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(16), dp(14), dp(16), dp(14));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF1A1A1A);
+        bg.setCornerRadius(dp(14));
+        row.setBackground(bg);
+        TextView t = new TextView(this);
+        t.setText(title + "\n" + sub);
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(15);
+        row.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        if (action != null) row.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(8);
+        page.addView(row, lp);
+        return row;
+    }
+
+    private void toggle(String title, String sub, String key, boolean inverted) {
+        Switch s = new Switch(this);
+        s.setChecked(prefs.getBoolean(key, false) != inverted);
+        s.setOnCheckedChangeListener((v, on) -> prefs.edit().putBoolean(key, on != inverted).apply());
+        card(title, sub, s::toggle).addView(s);
+    }
+
+    private void size(float f) {
+        prefs.edit().putFloat("font", f).apply();
+        draw();
+    }
+
+    private void open(String url) {
+        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+    }
+
+    private void storage() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            startActivity(new Intent("android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION",
+                    Uri.parse("package:" + getPackageName())));
+        } else {
+            requestPermissions(new String[]{"android.permission.WRITE_EXTERNAL_STORAGE"}, 1);
+        }
+    }
+}

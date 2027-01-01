@@ -4,19 +4,41 @@ export TMPDIR="$HOME/tmp"
 B=$HOME/tx
 T=/data/data/com.termux/files
 U=$B/files/usr
+step() { printf '  \033[38;5;208m[%s/3]\033[0m %s\n' "$1" "$2"; }
+
 if [ ! -f .tx ]; then
-  echo 'Installing...'
-  mkdir -p $U $B/files/home/storage
-  /system/bin/tar -xzf bootstrap.bin -C $U || exit 1
+  printf '\033[2J\033[H\n\033[1;38;5;208m  RustDeck\033[0m\n  Setting up Linux, please wait...\n\n'
+  mkdir -p $U $B/files/home
+  step 1 'Extracting base system'
+  /system/bin/tar -xzf bootstrap.bin -C $U &
+  pid=$!
+  while kill -0 $pid 2>/dev/null; do
+    for c in '|' '/' '-' '\'; do printf '\r        %s ' "$c"; sleep 0.15; done
+  done
+  wait $pid || { echo 'Extract failed'; sleep 30; exit 1; }
+  printf '\r'
   mkdir -p $U/tmp
-  echo "PS1='\[\e[1;32m\]\w \$\[\e[0m\] '" > $B/files/home/.bashrc
-  ln -s /storage/emulated/0 $B/files/home/storage/shared
-  ln -s /storage/emulated/0/Download $B/files/home/storage/downloads
   FIRST=1
   touch .tx
   rm bootstrap.bin
 fi
-echo 'Welcome to RustDeck! Type rust-help' > $U/etc/motd
+
+grep -q '38;5;28' $B/files/home/.bashrc 2>/dev/null ||
+  echo "PS1='\[\e[38;5;28m\]\w \$\[\e[0m\] '" >> $B/files/home/.bashrc
+
+cat > $U/etc/motd <<'M'
+Welcome to RustDeck!
+
+Working with packages:
+
+ - Search:   pkg search <query>
+ - Install:  pkg install <package>
+ - Upgrade:  pkg upgrade
+
+Storage:  termux-setup-storage
+Tools:    deck, rust-help
+
+M
 
 H="#!$T/usr/bin/sh"
 for c in storage settings update about; do
@@ -26,8 +48,17 @@ printf '%s\n' "$H" > $U/bin/rust-toast
 cat >> $U/bin/rust-toast <<'P'
 printf '\033]0;\007\033]0;rust:toast:%s\007' "$*"
 P
-printf '%s\necho "rust-storage  rust-settings  rust-update  rust-about  rust-toast TEXT"\n' "$H" > $U/bin/rust-help
-chmod 700 $U/bin/rust-*
+printf '%s\necho "rust-storage rust-settings rust-update rust-about rust-toast deck"\n' "$H" > $U/bin/rust-help
+printf '%s\n' "$H" > $U/bin/termux-setup-storage
+cat >> $U/bin/termux-setup-storage <<'P'
+mkdir -p "$HOME/storage"
+for l in shared: downloads:/Download dcim:/DCIM music:/Music; do
+  ln -sfn "/storage/emulated/0${l#*:}" "$HOME/storage/${l%%:*}"
+done
+rust-storage
+P
+chmod 700 $U/bin/rust-* $U/bin/termux-setup-storage
+ln -sf $LIB/libdeck.so $U/bin/deck
 
 ln -sf $LIB/libtalloc.so lib/libtalloc.so.2
 export PROOT_TMP_DIR=$HOME/tmp PROOT_LOADER=$LIB/libloader.so
@@ -39,7 +70,11 @@ run() {
     ANDROID_ROOT=/system ANDROID_DATA=/data "$@"
 }
 if [ "$FIRST" = 1 ]; then
+  step 2 'Configuring packages'
   s=$(cd $U && find etc -name '*second-stage.sh' | head -n 1)
-  [ -n "$s" ] && run $T/usr/bin/bash $T/usr/$s
+  [ -n "$s" ] && run $T/usr/bin/bash $T/usr/$s >$HOME/setup.log 2>&1
+  step 3 'Done'
+  sleep 1
+  printf '\033[2J\033[H'
 fi
 run $T/usr/bin/login

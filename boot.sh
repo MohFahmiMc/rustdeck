@@ -25,3 +25,9 @@ done < SYMLINKS.txt
 rm SYMLINKS.txt
 chmod -R u+rwx .
 tar -czf $A/assets/bootstrap.bin .
+
+cd "$GITHUB_WORKSPACE"
+rustup target add aarch64-linux-android
+export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"
+cargo build --release --manifest-path tool/Cargo.toml --target aarch64-linux-android
+cp tool/target/aarch64-linux-android/release/deck $J/libdeck.so

@@ -23,4 +23,5 @@ jobs:
       - run: gradle -p android assembleRelease
       - run: |
           cp android/app/build/outputs/apk/release/app-release.apk rustdeck.apk
-          gh release create "v1.$GITHUB_RUN_NUMBER" rustdeck.apk --title "RustDeck 1.$GITHUB_RUN_NUMBER" --generate-notes
+          awk '/^## /{n++} n==1' CHANGELOG.md > notes.md
+          gh release create "v1.$GITHUB_RUN_NUMBER" rustdeck.apk --title "RustDeck 1.$GITHUB_RUN_NUMBER" --notes-file notes.md

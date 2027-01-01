@@ -58,10 +58,6 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         apply();
         newSession();
         view.requestFocus();
-        if (!prefs.getBoolean("asked", false)) {
-            prefs.edit().putBoolean("asked", true).apply();
-            askStorage();
-        }
         checkUpdate(true);
     }
 
@@ -141,23 +137,19 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     }
 
     private void settings() {
-        String[] items = {"Bigger text", "Smaller text", "Show / hide extra keys",
-                "Keep screen on: " + (prefs.getBoolean("awake", false) ? "ON" : "OFF"),
-                "Storage permission", "Check for update", "About"};
-        new AlertDialog.Builder(this).setTitle("Settings").setItems(items, (d, i) -> {
-            if (i == 0) zoom(1);
-            if (i == 1) zoom(-1);
-            if (i == 2) flip("hideKeys");
-            if (i == 3) flip("awake");
-            if (i == 4) askStorage();
-            if (i == 5) checkUpdate(false);
-            if (i == 6) about();
-        }).show();
+        startActivity(new Intent(this, SettingsActivity.class));
     }
 
-    private void flip(String key) {
-        prefs.edit().putBoolean(key, !prefs.getBoolean(key, false)).apply();
+    @Override
+    protected void onResume() {
+        super.onResume();
+        font = prefs.getFloat("font", 13);
+        view.setTextSize((int) (font * density));
         apply();
+        if (prefs.getBoolean("check", false)) {
+            prefs.edit().remove("check").apply();
+            checkUpdate(false);
+        }
     }
 
     private void apply() {
@@ -180,10 +172,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     }
 
     private void about() {
-        new AlertDialog.Builder(this).setTitle("RustDeck " + version())
-                .setMessage("A lightweight terminal.\n\nUses Termux terminal-view (Apache 2.0), "
-                        + "the Termux bootstrap and proot (GPL).")
-                .setPositiveButton("OK", null).show();
+        startActivity(new Intent(this, SettingsActivity.class));
     }
 
     private void checkUpdate(boolean quiet) {
