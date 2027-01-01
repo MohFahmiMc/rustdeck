@@ -27,7 +27,7 @@ public class SettingsActivity extends Activity {
         page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(dp(16), dp(16), dp(16), dp(32));
-        text("Settings", 30, MainActivity.accent);
+        text("Settings", 30, Color.WHITE);
 
         header("APPEARANCE");
         float font = prefs.getFloat("font", 13);
@@ -35,11 +35,10 @@ public class SettingsActivity extends Activity {
         toggle("Extra keys row", "ESC, CTRL, arrows", "hideKeys", true);
         toggle("Keep screen on", "While RustDeck is open", "awake", false);
 
-        String[] names = {"Rust", "Classic", "Matrix", "Dracula"};
+        String[] names = {"Dark", "Rust", "Matrix", "Dracula"};
         int theme = prefs.getInt("theme", 0) % names.length;
         card("Theme: " + names[theme], "Tap to change", () -> {
             prefs.edit().putInt("theme", (theme + 1) % names.length).apply();
-            MainActivity.accent = MainActivity.ACCENTS[(theme + 1) % names.length];
             draw();
         });
         String[] faces = {"Mono", "Serif mono", "Custom (~/font.ttf)"};
@@ -91,7 +90,7 @@ public class SettingsActivity extends Activity {
     }
 
     private void header(String s) {
-        text(s, 12, MainActivity.accent).setPadding(dp(4), dp(22), 0, dp(4));
+        text(s, 12, 0xFFFF8700).setPadding(dp(4), dp(22), 0, dp(4));
     }
 
     private LinearLayout card(String title, String sub, Runnable action) {
@@ -104,7 +103,7 @@ public class SettingsActivity extends Activity {
         row.setBackground(bg);
         TextView t = new TextView(this);
         t.setText(title + "\n" + sub);
-        t.setTextColor(MainActivity.accent);
+        t.setTextColor(Color.WHITE);
         t.setTextSize(15);
         row.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         if (action != null) row.setOnClickListener(v -> action.run());
