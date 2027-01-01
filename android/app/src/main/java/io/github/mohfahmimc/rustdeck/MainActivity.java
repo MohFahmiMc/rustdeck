@@ -55,6 +55,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         main.addView(keys);
 
         setContentView(menu(main));
+        startForegroundService(new Intent(this, KeepService.class));
         apply();
         newSession();
         view.requestFocus();
@@ -313,7 +314,10 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     }
     public void onSessionFinished(TerminalSession s) {
         sessions.remove(s);
-        if (sessions.isEmpty()) finish();
+        if (sessions.isEmpty()) {
+            stopService(new Intent(this, KeepService.class));
+            finish();
+        }
         else show(s == session ? sessions.get(sessions.size() - 1) : session);
     }
     public void onCopyTextToClipboard(TerminalSession s, String text) {
