@@ -7,6 +7,17 @@ U=$B/files/usr
 step() { printf '  \033[38;5;208m[%s/3]\033[0m %s\n' "$1" "$2"; }
 
 if [ ! -f .tx ]; then
+  while [ ! -f bootstrap.bin ]; do
+    p=$(cat progress 2>/dev/null)
+    if [ "$p" = fail ]; then
+      printf '\nDownload failed. Check internet, then reopen.\n'; read x; exit 1
+    fi
+    printf '\r  Downloading Linux... %s%%  ' "${p:-0}"
+    sleep 0.5
+  done
+fi
+
+if [ ! -f .tx ]; then
   printf '\033[2J\033[H\n\033[1;38;5;208m  RustDeck\033[0m\n  Setting up Linux, please wait...\n\n'
   mkdir -p $U $B/files/home
   step 1 'Extracting base system'
@@ -23,8 +34,8 @@ if [ ! -f .tx ]; then
   rm bootstrap.bin
 fi
 
-grep -q '38;5;28' $B/files/home/.bashrc 2>/dev/null ||
-  echo "PS1='\[\e[38;5;28m\]\w \$\[\e[0m\] '" >> $B/files/home/.bashrc
+grep -q '38;5;40' $B/files/home/.bashrc 2>/dev/null ||
+  echo "PS1='\[\e[38;5;40m\]\w \$\[\e[0m\] '" >> $B/files/home/.bashrc
 
 cat > $U/etc/motd <<'M'
 Welcome to RustDeck!
@@ -80,4 +91,5 @@ fi
 rm -f $U/bin/connect
 printf '%s\nprintf "\\033]0;\\007\\033]0;rust:termux\\007"\n' "$H" > $U/bin/connect-termux-origin
 chmod 700 $U/bin/connect-termux-origin
+(rm -rf $U/share/man $U/share/doc $U/share/info $U/var/cache/apt/archives/*.deb) >/dev/null 2>&1 &
 run $T/usr/bin/login
