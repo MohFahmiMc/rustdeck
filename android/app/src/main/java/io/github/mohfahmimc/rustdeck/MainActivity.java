@@ -13,10 +13,15 @@ import com.termux.terminal.*;
 import com.termux.view.*;
 import java.io.*;
 import java.util.*;
+import androidx.drawerlayout.widget.DrawerLayout;
 
 public class MainActivity extends Activity implements TerminalViewClient, TerminalSessionClient {
     private TerminalView view;
     private TerminalSession session;
+    private final List<TerminalSession> sessions = new ArrayList<>();
+    private DrawerLayout drawer;
+    private LinearLayout list;
+    private float font;
     private boolean ctrl, alt;
     private Button ctrlKey, altKey;
 
@@ -25,7 +30,8 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         super.onCreate(state);
         view = new TerminalView(this, null);
         view.setTerminalViewClient(this);
-        view.setTextSize((int) (13 * getResources().getDisplayMetrics().density));
+        font = 13 * getResources().getDisplayMetrics().density;
+        view.setTextSize((int) font);
         view.setFocusable(true);
         view.setFocusableInTouchMode(true);
 
@@ -36,7 +42,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         root.addView(view, new LinearLayout.LayoutParams(-1, 0, 1));
         root.addView(row("ESC", "/", "-", "|", "HOME", "↑", "END", "PGUP"));
         root.addView(row("TAB", "CTRL", "ALT", "ENTER", "←", "↓", "→", "PGDN"));
-        setContentView(root);
+        setContentView(menu(root));
 
         start();
         view.requestFocus();
@@ -46,11 +52,23 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     private void start() {
         File home = getFilesDir();
         File rc = new File(home, ".bashrc");
+        File storage = new File(home, "storage");
+        storage.mkdirs();
+        String[][] links = {{"shared", ""}, {"downloads", "/Download"},
+                {"dcim", "/DCIM"}, {"music", "/Music"}};
+        for (String[] l : links) {
+            try {
+                android.system.Os.symlink("/storage/emulated/0" + l[1],
+                        new File(storage, l[0]).getPath());
+            } catch (android.system.ErrnoException ignored) { }
+        }
         if (!rc.exists()) {
             try (FileWriter w = new FileWriter(rc)) {
-                w.write("PS1='$ '\n"
+                w.write("p() { case $PWD in (\"$HOME\"*) print -rn -- \"~${PWD#$HOME}\";; "
+                    + "(*) print -rn -- \"$PWD\";; esac; }\n"
+                    + "PS1='$(p) $ '\n"
+                    + "alias ls='ls --color=auto'\n"
                     + "alias ll='ls -la'\n"
-                    + "alias sd='cd /sdcard'\n"
                     + "echo 'Welcome to RustDeck!'\n"
                     + "echo\n");
             } catch (IOException e) {
@@ -67,7 +85,67 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
 
         session = new TerminalSession("/system/bin/sh", home.getPath(),
                 new String[]{"sh"}, list.toArray(new String[0]), 2000, this);
-        view.attachSession(session);
+        sessions.add(session);
+        show(session);
+    }
+
+    private View menu(View main) {
+        drawer = new DrawerLayout(this);
+        drawer.setFitsSystemWindows(true);
+        drawer.addView(main, new DrawerLayout.LayoutParams(-1, -1));
+
+        LinearLayout side = new LinearLayout(this);
+        side.setOrientation(LinearLayout.VERTICAL);
+        side.setBackgroundColor(Color.BLACK);
+        list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        ScrollView sc = new ScrollView(this);
+        sc.addView(list);
+        side.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.addView(item("KEYBOARD", () -> {
+            drawer.closeDrawers();
+            ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).toggleSoftInput(0, 0);
+        }), new LinearLayout.LayoutParams(0, -2, 1));
+        bottom.addView(item("NEW SESSION", () -> {
+            start();
+            drawer.closeDrawers();
+        }), new LinearLayout.LayoutParams(0, -2, 1));
+        side.addView(bottom);
+
+        DrawerLayout.LayoutParams lp = new DrawerLayout.LayoutParams(
+                (int) (260 * getResources().getDisplayMetrics().density), -1);
+        lp.gravity = Gravity.LEFT;
+        drawer.addView(side, lp);
+        return drawer;
+    }
+
+    private Button item(String text, Runnable action) {
+        Button b = new Button(this, null, android.R.attr.borderlessButtonStyle);
+        b.setText(text);
+        b.setTextColor(Color.WHITE);
+        b.setOnClickListener(v -> action.run());
+        return b;
+    }
+
+    private void show(TerminalSession s) {
+        session = s;
+        view.attachSession(s);
+        view.onScreenUpdated();
+        list.removeAllViews();
+        for (int i = 0; i < sessions.size(); i++) {
+            TerminalSession t = sessions.get(i);
+            Button b = item("[" + (i + 1) + "]", () -> { show(t); drawer.closeDrawers(); });
+            if (t == s) b.setBackgroundColor(0xFF333333);
+            list.addView(b);
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (drawer.isDrawerOpen(Gravity.LEFT)) drawer.closeDrawers();
+        else super.onBackPressed();
     }
 
     private LinearLayout row(String... labels) {
@@ -130,7 +208,13 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     }
 
     // terminal view
-    public float onScale(float scale) { return 1.0f; }
+    public float onScale(float scale) {
+        if (scale > 0.9f && scale < 1.1f) return scale;
+        float d = getResources().getDisplayMetrics().density;
+        font = Math.max(7 * d, Math.min(32 * d, font * (scale > 1 ? 1.1f : 0.9f)));
+        view.setTextSize((int) font);
+        return 1.0f;
+    }
     public void onSingleTapUp(MotionEvent e) {
         view.requestFocus();
         ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(view, 0);
@@ -155,9 +239,13 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     public void onEmulatorSet() { }
 
     // terminal session
-    public void onTextChanged(TerminalSession s) { view.onScreenUpdated(); }
+    public void onTextChanged(TerminalSession s) { if (s == session) view.onScreenUpdated(); }
     public void onTitleChanged(TerminalSession s) { }
-    public void onSessionFinished(TerminalSession s) { finish(); }
+    public void onSessionFinished(TerminalSession s) {
+        sessions.remove(s);
+        if (sessions.isEmpty()) finish();
+        else show(s == session ? sessions.get(sessions.size() - 1) : session);
+    }
     public void onCopyTextToClipboard(TerminalSession s, String text) {
         ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
                 .setPrimaryClip(ClipData.newPlainText("RustDeck", text));
