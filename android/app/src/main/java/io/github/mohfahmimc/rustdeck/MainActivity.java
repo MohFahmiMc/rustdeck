@@ -214,6 +214,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
             Button b = item("[" + (i + 1) + "]", () -> { show(t); drawer.closeDrawers(); });
             b.setOnLongClickListener(v -> { t.finishIfRunning(); return true; });
             if (t == s) b.setBackgroundColor(0xFF333333);
+            b.setTextColor(accent);
             list.addView(b);
         }
     }
@@ -400,6 +401,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
                 if (label.equals("CTRL")) ctrlKey = b;
                 if (label.equals("ALT")) altKey = b;
                 if (label.equals("SHIFT")) shiftKey = b;
+                b.setTextColor(accent);
                 row.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
             }
             keys.addView(row);
@@ -442,25 +444,44 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     }
 
     private void paint() {
-        if (ctrlKey != null) ctrlKey.setTextColor(ctrl ? Color.GREEN : Color.WHITE);
-        if (altKey != null) altKey.setTextColor(alt ? Color.GREEN : Color.WHITE);
-        if (shiftKey != null) shiftKey.setTextColor(shift ? Color.GREEN : Color.WHITE);
+        if (ctrlKey != null) ctrlKey.setTextColor(ctrl ? Color.WHITE : accent);
+        if (altKey != null) altKey.setTextColor(alt ? Color.WHITE : accent);
+        if (shiftKey != null) shiftKey.setTextColor(shift ? Color.WHITE : accent);
     }
 
+    static final int[] ACCENTS = {0xFFFF8700, 0xFFFFFFFF, 0xFF4ADE80, 0xFFBD93F9};
+    static int accent = 0xFFFF8700;
+
     private void theme() {
-        String[][] themes = {{"#000000", "#FFFFFF"}, {"#1B1210", "#FFD9B0"},
-                {"#000A00", "#4ADE80"}, {"#282A36", "#F8F8F2"}};
-        String[] t = themes[prefs.getInt("theme", 0) % themes.length];
+        String[][] themes = {{"#000000", "#FF9F43", "#ff8700"}, {"#000000", "#FFFFFF", "#4ade80"},
+                {"#000A00", "#4ADE80", "#00ff5f"}, {"#282A36", "#F8F8F2", "#bd93f9"}};
+        int n = prefs.getInt("theme", 0) % themes.length;
+        String[] t = themes[n];
+        accent = ACCENTS[n];
         Properties p = new Properties();
         p.setProperty("background", t[0]);
         p.setProperty("foreground", t[1]);
-        p.setProperty("cursor", t[1]);
+        p.setProperty("cursor", t[2]);
+        p.setProperty("color40", t[2]);
+        p.setProperty("color208", t[2]);
         TerminalColors.COLOR_SCHEME.updateWith(p);
         for (TerminalSession s : sessions) {
             if (s.getEmulator() != null) s.getEmulator().mColors.reset();
         }
         view.setBackgroundColor(Color.parseColor(t[0]));
         view.onScreenUpdated();
+        view.invalidate();
+        tint(drawer);
+    }
+
+    private void tint(View v) {
+        if (v instanceof TextView) ((TextView) v).setTextColor(accent);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                if (g.getChildAt(i) != view) tint(g.getChildAt(i));
+            }
+        }
     }
 
     public float onScale(float scale) {

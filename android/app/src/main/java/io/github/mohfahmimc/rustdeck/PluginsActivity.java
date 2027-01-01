@@ -28,7 +28,7 @@ public class PluginsActivity extends Activity {
         EditText search = new EditText(this);
         search.setHint("Search plugins");
         search.setHintTextColor(Color.GRAY);
-        search.setTextColor(Color.WHITE);
+        search.setTextColor(MainActivity.accent);
         search.setSingleLine(true);
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
@@ -91,7 +91,7 @@ public class PluginsActivity extends Activity {
     private void draw() {
         list.removeAllViews();
         card(installedOnly ? "Showing: Installed" : "Showing: All",
-                all.length() + " plugins, tap to switch", 0xFFFF8700, () -> {
+                all.length() + " plugins, tap to switch", MainActivity.accent, () -> {
             installedOnly = !installedOnly;
             draw();
         });
@@ -102,12 +102,12 @@ public class PluginsActivity extends Activity {
                     || !(name + " " + desc).toLowerCase().contains(query)) continue;
             boolean have = file(id).exists();
             if (installedOnly && !have) continue;
-            card(name + (have ? "  (installed)" : ""), desc, have ? 0xFF4ADE80 : Color.WHITE, () -> {
+            card(name + (have ? "  (installed)" : ""), desc, have ? 0xFF4ADE80 : MainActivity.accent, () -> {
                 if (have) manage(id, p.optString("run")); else install(id);
             });
         }
         if (query.matches("[a-z0-9+.-]+")) {
-            card("Search packages: " + query, "Runs pkg search in the terminal", 0xFFFF8700,
+            card("Search packages: " + query, "Runs pkg search in the terminal", MainActivity.accent,
                     () -> send("pkg search " + query + "\n"));
         }
     }

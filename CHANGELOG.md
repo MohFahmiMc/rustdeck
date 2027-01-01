@@ -1,3 +1,8 @@
+## Orange theme
+
+- Rust orange is the default
+- Themes now recolor the terminal, keys and menus
+
 ## Cleaner menu and auto update
 
 - Sessions separated from menu, no emoji

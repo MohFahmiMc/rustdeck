@@ -4,7 +4,7 @@
 
 # RustDeck
 
-**A small download, a full Linux terminal for Android. No root.**
+**An orange little terminal with a Linux environment for Android. No root.**
 
 [![Release](https://img.shields.io/github/v/release/MohFahmiMc/rustdeck)](https://github.com/MohFahmiMc/rustdeck/releases/latest)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
@@ -13,19 +13,23 @@
 
 </div>
 
-## Why RustDeck
-- **Tiny APK.** Linux is downloaded once on first launch.
-- **Familiar.** `pkg`, `apt`, `bash` and `nano` from the Termux bootstrap.
-- **Self-updating.** New releases download inside the terminal. Your packages stay.
+## What is RustDeck?
+RustDeck is a terminal app for Android. The APK is small; the Linux base system (from Termux) is downloaded once on first launch, then `pkg` installs what you need.
 
 ## Features
-| Area | What you get |
-|---|---|
-| Terminal | Multiple sessions, pinch to zoom, custom extra keys (F1-F12) |
-| Look | Themes and fonts |
-| Plugins | Error finder, web preview, backup and restore, AI helper |
-| Tools | Quick commands, share or save output |
-| Background | Ongoing notification and wake lock |
+### Terminal
+- Multiple sessions, pinch to zoom
+- Extra keys (CTRL, ALT, SHIFT, F1-F12 and more), fully customizable
+- Themes: Rust, Classic, Matrix, Dracula
+- Quick commands, and share or save terminal output
+
+### Plugins
+Search, install, edit, update and remove plugins: error finder, web preview, backup and restore, AI helper (needs your own paid API key), and setup helpers for Python, Node.js and Git.
+
+### Comfort
+- Updates download inside the app; your packages stay
+- Notification with wake lock for background sessions
+- Read-only browser for your original Termux home folder
 
 ## Install
 1. Download `rustdeck.apk` from [Releases](https://github.com/MohFahmiMc/rustdeck/releases/latest).
@@ -41,14 +45,21 @@ pkg install git python
 rust-setup-storage
 ```
 
-## Reach your original Termux
-In Termux: `pkg install openssh && passwd && sshd && termux-wake-lock`
-In RustDeck: `connect -termux-origin`
-
-Files stay in Termux. Termux must keep running in the background.
+## Commands
+| Command | What it does |
+|---|---|
+| `rust-help` | List commands |
+| `rust-setup-storage` | Allow and link shared storage |
+| `rust-update` | Check for updates |
+| `rust-settings` | Open Settings |
+| `rust-about` | About the app |
+| `rust-toast TEXT` | Show a message |
+| `connect-termux-origin` | Browse original Termux home |
+| `deck info` | Device information |
+| `deck size [DIR]` | Largest files and folders |
 
 ## Limitations
-Runs through `proot` (slower than native), with no real root, Docker or systemd. Termux:API is not supported. Android may still stop background apps.
+Packages run through `proot`, so they are slower than native. There is no real root, Docker or systemd, and Termux:API is not supported. Android may still stop background apps.
 
 ## Build
 Run the **Release** workflow with the `KEY_B64` and `KEY_PASS` secrets.
