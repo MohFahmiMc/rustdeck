@@ -43,6 +43,7 @@ fi
 grep -q '38;5;40' $B/files/home/.bashrc 2>/dev/null ||
   echo "PS1='\[\e[38;5;40m\]\w \$\[\e[0m\] '" >> $B/files/home/.bashrc
 
+if [ "$(cat .ver 2>/dev/null)" != "$VER $LIB" ]; then
 cat > $U/etc/motd <<'M'
 [38;5;208m
   ██▄
@@ -59,7 +60,7 @@ Working with packages:
  - Install:  pkg install <package>
  - Upgrade:  pkg upgrade
 
-Storage:  termux-setup-storage
+Storage:  rust-setup-storage
 Tools:    deck, rust-help
 
 M
@@ -73,16 +74,20 @@ cat >> $U/bin/rust-toast <<'P'
 printf '\033]0;\007\033]0;rust:toast:%s\007' "$*"
 P
 printf '%s\necho "rust-storage rust-settings rust-update rust-about rust-toast deck"\n' "$H" > $U/bin/rust-help
-printf '%s\n' "$H" > $U/bin/termux-setup-storage
-cat >> $U/bin/termux-setup-storage <<'P'
+printf '%s\n' "$H" > $U/bin/rust-setup-storage
+cat >> $U/bin/rust-setup-storage <<'P'
 mkdir -p "$HOME/storage"
 for l in shared: downloads:/Download dcim:/DCIM music:/Music; do
   ln -sfn "/storage/emulated/0${l#*:}" "$HOME/storage/${l%%:*}"
 done
 rust-storage
 P
-chmod 700 $U/bin/rust-* $U/bin/termux-setup-storage
+chmod 700 $U/bin/rust-* $U/bin/rust-setup-storage
 ln -sf $LIB/libdeck.so $U/bin/deck
+
+rm -f $U/bin/termux-setup-storage
+echo "$VER $LIB" > .ver
+fi
 
 ln -sf $LIB/libtalloc.so lib/libtalloc.so.2
 export PROOT_TMP_DIR=$HOME/tmp PROOT_LOADER=$LIB/libloader.so

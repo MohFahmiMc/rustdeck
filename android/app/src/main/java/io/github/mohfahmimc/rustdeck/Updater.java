@@ -42,13 +42,14 @@ class Updater {
                                 last = pct;
                                 String full = "████████████████████", empty = "░░░░░░░░░░░░░░░░░░░░";
                                 int f = pct / 5;
-                                log.accept("\r\u001b[38;5;40m" + full.substring(0, f)
+                                char spin = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏".charAt(pct % 10);
+                                log.accept("\r  \u001b[38;5;208m" + spin + " \u001b[38;5;40m" + full.substring(0, f)
                                         + empty.substring(f) + "\u001b[0m " + pct + "%");
                             }
                         }
                         s.fsync(out);
                     }
-                    log.accept("\r\nTap Install to finish. Your packages stay.\r\n");
+                    log.accept("\r\n\r\n  \u001b[38;5;40m✓ Downloaded\u001b[0m\r\n  Tap Install. Your packages stay.\r\n");
                     int flags = PendingIntent.FLAG_UPDATE_CURRENT
                             | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
                     s.commit(PendingIntent.getActivity(a, 2,

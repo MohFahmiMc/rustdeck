@@ -38,7 +38,7 @@ Requires Android 8+ and a 64-bit ARM device.
 ```bash
 pkg update && pkg upgrade
 pkg install git python
-termux-setup-storage
+rust-setup-storage
 ```
 
 ## Reach your original Termux

@@ -135,7 +135,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         }
         String[] env = {"HOME=" + home.getPath(),
                 "LIB=" + getApplicationInfo().nativeLibraryDir,
-                "TERM=xterm-256color", "PATH=/system/bin"};
+                "TERM=xterm-256color", "PATH=/system/bin", "VER=" + version()};
         TerminalSession s = new TerminalSession("/system/bin/sh", home.getPath(),
                 new String[]{"sh", new File(home, "start.sh").getPath()}, env, 2000, this);
         sessions.add(s);
@@ -253,7 +253,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
                         w.write(text);
                         toast("Saved: " + out.getName());
                     } catch (IOException e) {
-                        toast("Allow storage first: termux-setup-storage");
+                        toast("Allow storage first: rust-setup-storage");
                     }
                 }).show();
     }
@@ -305,7 +305,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
 
     private void zoom(int step) {
         font = Math.max(7, Math.min(32, font + step));
-        prefs.edit().putFloat("font", font).apply();
+        prefs.edit().putFloat("font", font).commit();
         view.setTextSize((int) (font * density));
     }
 
@@ -348,7 +348,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
                 }
                 String url = release.getJSONArray("assets").getJSONObject(0)
                         .getString("browser_download_url");
-                term("\r\nUpdating RustDeck to " + tag + "\r\n");
+                term("\r\n\u001b[1;38;5;208m  RustDeck update " + tag + "\u001b[0m\r\n\r\n");
                 runOnUiThread(() -> Updater.install(this, url, this::term));
             } catch (Exception e) {
                 if (!quiet) term("\r\nUpdate check failed\r\n");
