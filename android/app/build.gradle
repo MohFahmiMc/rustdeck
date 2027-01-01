@@ -6,8 +6,8 @@ android {
         applicationId 'com.rust.deck'
         minSdk 24
         targetSdk 34
-        versionCode 4
-        versionName '0.4'
+        versionCode 5
+        versionName '0.5'
     }
 }
 dependencies {
@@ -15,3 +15,4 @@ dependencies {
     implementation 'com.github.termux.termux-app:terminal-view:v0.118.0'
     implementation 'com.github.termux.termux-app:terminal-emulator:v0.118.0'
 }
+android { packaging { jniLibs { useLegacyPackaging true } } }

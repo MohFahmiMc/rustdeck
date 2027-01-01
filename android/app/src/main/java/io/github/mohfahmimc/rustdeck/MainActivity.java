@@ -51,7 +51,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
 
     private void start() {
         File home = getFilesDir();
-        File rc = new File(home, ".bashrc");
+        File rc = new File(home, ".deckrc");
         File storage = new File(home, "storage");
         storage.mkdirs();
         String[][] links = {{"shared", ""}, {"downloads", "/Download"},
@@ -62,18 +62,19 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
                         new File(storage, l[0]).getPath());
             } catch (android.system.ErrnoException ignored) { }
         }
-        if (!rc.exists()) {
-            try (FileWriter w = new FileWriter(rc)) {
-                w.write("p() { case $PWD in (\"$HOME\"*) print -rn -- \"~${PWD#$HOME}\";; "
-                    + "(*) print -rn -- \"$PWD\";; esac; }\n"
-                    + "PS1='$(p) $ '\n"
-                    + "alias ls='ls --color=auto'\n"
-                    + "alias ll='ls -la'\n"
-                    + "echo 'Welcome to RustDeck!'\n"
-                    + "echo\n");
-            } catch (IOException e) {
-                Toast.makeText(this, e.toString(), Toast.LENGTH_LONG).show();
-            }
+        try (FileWriter w = new FileWriter(rc)) {
+            w.write("HOME=$(cd \"$HOME\" && pwd -P); cd\n"
+                + "p() { case $PWD in (\"$HOME\"*) print -rn -- \"~${PWD#$HOME}\";; "
+                + "(*) print -rn -- \"$PWD\";; esac; }\n"
+                + "E=$(print '\\033'); S=$(print '\\001'); R=$(print '\\r')\n"
+                + "PS1=\"$S$R$S$E[1;32m$S\\$(p)$S$E[0m$S \\$ \"\n"
+                + "alias ls='ls --color=auto'\n"
+                + "alias ll='ls -la'\n"
+                + "alias nano='" + getApplicationInfo().nativeLibraryDir + "/libnano.so'\n"
+                + "echo 'Welcome to RustDeck!'\n"
+                + "[ -f ~/.myrc ] && . ~/.myrc\n");
+        } catch (IOException e) {
+            Toast.makeText(this, e.toString(), Toast.LENGTH_LONG).show();
         }
         Map<String, String> env = new HashMap<>(System.getenv());
         env.put("HOME", home.getPath());
@@ -124,7 +125,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     private Button item(String text, Runnable action) {
         Button b = new Button(this, null, android.R.attr.borderlessButtonStyle);
         b.setText(text);
-        b.setTextColor(Color.WHITE);
+        b.setTextColor(0xFF4ADE80);
         b.setOnClickListener(v -> action.run());
         return b;
     }
@@ -154,7 +155,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
             Button b = new Button(this, null, android.R.attr.borderlessButtonStyle);
             b.setText(label);
             b.setTextSize(12);
-            b.setTextColor(Color.WHITE);
+            b.setTextColor(0xFF4ADE80);
             b.setPadding(0, 0, 0, 0);
             b.setMinWidth(0);
             b.setMinimumWidth(0);
@@ -191,8 +192,8 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     }
 
     private void paint() {
-        ctrlKey.setTextColor(ctrl ? Color.CYAN : Color.WHITE);
-        altKey.setTextColor(alt ? Color.CYAN : Color.WHITE);
+        ctrlKey.setTextColor(ctrl ? Color.WHITE : 0xFF4ADE80);
+        altKey.setTextColor(alt ? Color.WHITE : 0xFF4ADE80);
     }
 
     private void askStorage() {
