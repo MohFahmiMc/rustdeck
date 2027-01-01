@@ -1,3 +1,8 @@
+## Plugins and in-app update
+
+- Plugin manager: search, install, customize, uninstall
+- Update RustDeck from inside the app
+
 ## Settings, Rust tools and polish
 
 ### Added

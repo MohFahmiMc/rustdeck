@@ -4,6 +4,7 @@
   <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
   <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
   <application android:label="RustDeck" android:icon="@drawable/icon"
       android:requestLegacyExternalStorage="true"
       android:theme="@android:style/Theme.Material.NoActionBar">
@@ -16,5 +17,6 @@
     </activity>
     <activity android:name=".SettingsActivity"/>
     <service android:name=".KeepService"/>
+    <activity android:name=".PluginsActivity"/>
   </application>
 </manifest>

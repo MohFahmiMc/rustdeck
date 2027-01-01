@@ -62,6 +62,17 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         checkUpdate(true);
     }
 
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if (!"install".equals(i.getAction())) return;
+        if (i.getIntExtra("android.content.pm.extra.STATUS", -999) == -1) {
+            startActivity((Intent) i.getParcelableExtra(Intent.EXTRA_INTENT));
+        } else {
+            toast("Install: " + i.getStringExtra("android.content.pm.extra.STATUS_MESSAGE"));
+        }
+    }
+
     private void newSession() {
         File home = getFilesDir();
         try {
@@ -94,6 +105,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         side.setOrientation(LinearLayout.VERTICAL);
         side.setBackgroundColor(0xFF111111);
         side.addView(item("⚙ SETTINGS", this::settings));
+        side.addView(item("🧩 PLUGINS", () -> startActivity(new Intent(this, PluginsActivity.class))));
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         ScrollView scroll = new ScrollView(this);
@@ -144,6 +156,12 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     @Override
     protected void onResume() {
         super.onResume();
+        String run = prefs.getString("run", null);
+        if (run != null && session != null) {
+            prefs.edit().remove("run").apply();
+            drawer.closeDrawers();
+            session.write(run);
+        }
         font = prefs.getFloat("font", 13);
         view.setTextSize((int) (font * density));
         apply();
@@ -198,8 +216,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
                     }
                     new AlertDialog.Builder(this).setTitle("Update " + tag)
                             .setMessage("A new version is available.")
-                            .setPositiveButton("Download", (d, w) ->
-                                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))))
+                            .setPositiveButton("Update", (d, w) -> Updater.install(this, url))
                             .setNegativeButton("Later", null).show();
                 });
             } catch (Exception e) {

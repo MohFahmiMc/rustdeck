@@ -1,0 +1,5 @@
+[
+ {"id":"errors","name":"Error Finder","desc":"Run a command and explain errors","run":"rp-errors "},
+ {"id":"python","name":"Python Setup","desc":"Install Python and pip","run":"rp-python\n"},
+ {"id":"update","name":"Quick Upgrade","desc":"Update all packages","run":"rp-update\n"}
+]
