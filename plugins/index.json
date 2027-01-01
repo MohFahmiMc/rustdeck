@@ -1,5 +1,26 @@
 [
- {"id":"errors","name":"Error Finder","desc":"Run a command and explain errors","run":"rp-errors "},
- {"id":"python","name":"Python Setup","desc":"Install Python and pip","run":"rp-python\n"},
- {"id":"update","name":"Quick Upgrade","desc":"Update all packages","run":"rp-update\n"}
+ {
+  "id": "errors",
+  "name": "Error Finder",
+  "desc": "Run a command and explain errors",
+  "run": "rp-errors "
+ },
+ {
+  "id": "python",
+  "name": "Python Setup",
+  "desc": "Install Python and pip",
+  "run": "rp-python\n"
+ },
+ {
+  "id": "update",
+  "name": "Quick Upgrade",
+  "desc": "Update all packages",
+  "run": "rp-update\n"
+ },
+ {
+  "id": "preview",
+  "name": "Web Preview",
+  "desc": "Serve this folder and preview it",
+  "run": "rp-preview\n"
+ }
 ]

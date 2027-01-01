@@ -35,6 +35,14 @@ public class SettingsActivity extends Activity {
         toggle("Extra keys row", "ESC, CTRL, arrows", "hideKeys", true);
         toggle("Keep screen on", "While RustDeck is open", "awake", false);
 
+        String[] names = {"Dark", "Rust", "Matrix", "Dracula"};
+        int theme = prefs.getInt("theme", 0) % names.length;
+        card("Theme: " + names[theme], "Tap to change", () -> {
+            prefs.edit().putInt("theme", (theme + 1) % names.length).apply();
+            draw();
+        });
+        card("Customize keys", "One line per row, space between keys", this::editKeys);
+
         header("SYSTEM");
         card("Storage access", "Open Android permission", this::storage);
         card("Check for update", "Look for a new release", () -> {
@@ -100,6 +108,19 @@ public class SettingsActivity extends Activity {
         s.setChecked(prefs.getBoolean(key, false) != inverted);
         s.setOnCheckedChangeListener((v, on) -> prefs.edit().putBoolean(key, on != inverted).apply());
         card(title, sub, s::toggle).addView(s);
+    }
+
+    private void editKeys() {
+        EditText in = new EditText(this);
+        in.setText(prefs.getString("keys", MainActivity.DEFAULT_KEYS));
+        new android.app.AlertDialog.Builder(this).setTitle("Keys")
+                .setMessage("☰ ESC TAB CTRL ALT SHIFT ENTER BKSP DEL INS HOME END PGUP PGDN "
+                        + "← ↑ ↓ → F1-F12 SPACE, or any text")
+                .setView(in)
+                .setPositiveButton("Save", (d, w) ->
+                        prefs.edit().putString("keys", in.getText().toString()).apply())
+                .setNeutralButton("Reset", (d, w) -> prefs.edit().remove("keys").apply())
+                .setNegativeButton("Cancel", null).show();
     }
 
     private void size(float f) {

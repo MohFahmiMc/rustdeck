@@ -45,8 +45,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
 
         keys = new LinearLayout(this);
         keys.setOrientation(LinearLayout.VERTICAL);
-        keys.addView(row("ESC", "/", "-", "|", "HOME", "↑", "END", "PGUP"));
-        keys.addView(row("TAB", "CTRL", "ALT", "ENTER", "←", "↓", "→", "PGDN"));
+        buildKeys();
 
         LinearLayout main = new LinearLayout(this);
         main.setOrientation(LinearLayout.VERTICAL);
@@ -172,6 +171,8 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     }
 
     private void apply() {
+        theme();
+        buildKeys();
         keys.setVisibility(prefs.getBoolean("hideKeys", false) ? View.GONE : View.VISIBLE);
         view.setKeepScreenOn(prefs.getBoolean("awake", false));
     }
@@ -248,29 +249,49 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         else moveTaskToBack(true);
     }
 
-    private LinearLayout row(String... labels) {
-        LinearLayout row = new LinearLayout(this);
-        for (String label : labels) {
-            Button b = item(label, () -> press(label));
-            b.setTextSize(12);
-            b.setPadding(0, 0, 0, 0);
-            b.setMinWidth(0);
-            b.setMinimumWidth(0);
-            if (label.equals("CTRL")) ctrlKey = b;
-            if (label.equals("ALT")) altKey = b;
-            row.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+    static final String DEFAULT_KEYS =
+            "☰ ESC / - HOME ↑ END PGUP\nTAB CTRL ALT ENTER ← ↓ → PGDN";
+    private boolean shift;
+    private Button shiftKey;
+
+    private void buildKeys() {
+        keys.removeAllViews();
+        ctrlKey = altKey = shiftKey = null;
+        for (String line : prefs.getString("keys", DEFAULT_KEYS).split("\n")) {
+            if (line.trim().isEmpty()) continue;
+            LinearLayout row = new LinearLayout(this);
+            for (String label : line.trim().split("\\s+")) {
+                Button b = item(label, () -> press(label));
+                b.setTextSize(12);
+                b.setAllCaps(false);
+                b.setPadding(0, 0, 0, 0);
+                b.setMinWidth(0);
+                b.setMinimumWidth(0);
+                if (label.equals("CTRL")) ctrlKey = b;
+                if (label.equals("ALT")) altKey = b;
+                if (label.equals("SHIFT")) shiftKey = b;
+                row.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+            }
+            keys.addView(row);
         }
-        return row;
     }
 
     private void press(String label) {
-        int code;
+        int code = 0;
+        if (label.matches("F([1-9]|1[0-2])")) {
+            code = KeyEvent.KEYCODE_F1 + Integer.parseInt(label.substring(1)) - 1;
+        }
         switch (label) {
+            case "☰": drawer.openDrawer(Gravity.LEFT); return;
             case "CTRL": ctrl = !ctrl; paint(); return;
             case "ALT": alt = !alt; paint(); return;
+            case "SHIFT": shift = !shift; paint(); return;
             case "ESC": code = KeyEvent.KEYCODE_ESCAPE; break;
             case "TAB": code = KeyEvent.KEYCODE_TAB; break;
             case "ENTER": code = KeyEvent.KEYCODE_ENTER; break;
+            case "BKSP": code = KeyEvent.KEYCODE_DEL; break;
+            case "DEL": code = KeyEvent.KEYCODE_FORWARD_DEL; break;
+            case "INS": code = KeyEvent.KEYCODE_INSERT; break;
             case "HOME": code = KeyEvent.KEYCODE_MOVE_HOME; break;
             case "END": code = KeyEvent.KEYCODE_MOVE_END; break;
             case "PGUP": code = KeyEvent.KEYCODE_PAGE_UP; break;
@@ -279,16 +300,37 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
             case "↓": code = KeyEvent.KEYCODE_DPAD_DOWN; break;
             case "←": code = KeyEvent.KEYCODE_DPAD_LEFT; break;
             case "→": code = KeyEvent.KEYCODE_DPAD_RIGHT; break;
-            default: session.write(label); return;
         }
-        view.handleKeyCode(code, (ctrl ? KeyHandler.KEYMOD_CTRL : 0) | (alt ? KeyHandler.KEYMOD_ALT : 0));
-        ctrl = alt = false;
+        if (code == 0) {
+            session.write(label.equals("SPACE") ? " " : label);
+            return;
+        }
+        view.handleKeyCode(code, (ctrl ? KeyHandler.KEYMOD_CTRL : 0)
+                | (alt ? KeyHandler.KEYMOD_ALT : 0) | (shift ? KeyHandler.KEYMOD_SHIFT : 0));
+        ctrl = alt = shift = false;
         paint();
     }
 
     private void paint() {
-        ctrlKey.setTextColor(ctrl ? Color.GREEN : Color.WHITE);
-        altKey.setTextColor(alt ? Color.GREEN : Color.WHITE);
+        if (ctrlKey != null) ctrlKey.setTextColor(ctrl ? Color.GREEN : Color.WHITE);
+        if (altKey != null) altKey.setTextColor(alt ? Color.GREEN : Color.WHITE);
+        if (shiftKey != null) shiftKey.setTextColor(shift ? Color.GREEN : Color.WHITE);
+    }
+
+    private void theme() {
+        String[][] themes = {{"#000000", "#FFFFFF"}, {"#1B1210", "#FFD9B0"},
+                {"#000A00", "#4ADE80"}, {"#282A36", "#F8F8F2"}};
+        String[] t = themes[prefs.getInt("theme", 0) % themes.length];
+        Properties p = new Properties();
+        p.setProperty("background", t[0]);
+        p.setProperty("foreground", t[1]);
+        p.setProperty("cursor", t[1]);
+        TerminalColors.COLOR_SCHEME.updateWith(p);
+        for (TerminalSession s : sessions) {
+            if (s.getEmulator() != null) s.getEmulator().mColors.reset();
+        }
+        view.setBackgroundColor(Color.parseColor(t[0]));
+        view.onScreenUpdated();
     }
 
     public float onScale(float scale) {
@@ -310,7 +352,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     public boolean onLongPress(MotionEvent e) { return false; }
     public boolean readControlKey() { return ctrl; }
     public boolean readAltKey() { return alt; }
-    public boolean readShiftKey() { return false; }
+    public boolean readShiftKey() { return shift; }
     public boolean readFnKey() { return false; }
     public boolean onCodePoint(int codePoint, boolean ctrlDown, TerminalSession s) {
         ctrl = alt = false;
@@ -323,7 +365,8 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     public void onTitleChanged(TerminalSession s) {
         String t = s.getTitle();
         if (t == null || !t.startsWith("rust:")) return;
-        if (t.equals("rust:storage")) askStorage();
+        if (t.equals("rust:preview")) startActivity(new Intent(this, PreviewActivity.class));
+        else if (t.equals("rust:storage")) askStorage();
         else if (t.equals("rust:settings")) settings();
         else if (t.equals("rust:update")) checkUpdate(false);
         else if (t.equals("rust:about")) about();
