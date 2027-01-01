@@ -29,6 +29,7 @@ public class SettingsActivity extends Activity {
         page.setPadding(dp(16), dp(16), dp(16), dp(32));
         text("Settings", 30, Color.WHITE);
 
+        card("← Back to terminal", "Close settings", this::finish);
         header("APPEARANCE");
         float font = prefs.getFloat("font", 13);
         card("Text size: " + (int) font, "Tap to make bigger", () -> size(font >= 24 ? 9 : font + 1));
@@ -38,7 +39,7 @@ public class SettingsActivity extends Activity {
         String[] names = {"Dark", "Rust", "Matrix", "Dracula"};
         int theme = prefs.getInt("theme", 0) % names.length;
         card("Theme: " + names[theme], "Tap to change", () -> {
-            prefs.edit().putInt("theme", (theme + 1) % names.length).apply();
+            prefs.edit().putInt("theme", (theme + 1) % names.length).commit();
             draw();
         });
         String[] faces = {"Mono", "Serif mono", "Custom (~/font.ttf)"};

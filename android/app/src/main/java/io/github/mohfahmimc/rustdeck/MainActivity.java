@@ -490,7 +490,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         paint();
         return false;
     }
-    public void onEmulatorSet() { }
+    public void onEmulatorSet() { theme(); }
 
     public void onTextChanged(TerminalSession s) { if (s == session) view.onScreenUpdated(); }
     public void onTitleChanged(TerminalSession s) {
