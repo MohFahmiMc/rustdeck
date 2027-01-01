@@ -77,4 +77,7 @@ if [ "$FIRST" = 1 ]; then
   sleep 1
   printf '\033[2J\033[H'
 fi
+rm -f $U/bin/connect
+printf '%s\nprintf "\\033]0;\\007\\033]0;rust:termux\\007"\n' "$H" > $U/bin/connect-termux-origin
+chmod 700 $U/bin/connect-termux-origin
 run $T/usr/bin/login

@@ -473,6 +473,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     public void onTitleChanged(TerminalSession s) {
         String t = s.getTitle();
         if (t == null || !t.startsWith("rust:")) return;
+        if (t.equals("rust:termux")) startActivity(new Intent(this, TermuxFilesActivity.class));
         if (t.equals("rust:preview")) startActivity(new Intent(this, PreviewActivity.class));
         else if (t.equals("rust:storage")) askStorage();
         else if (t.equals("rust:settings")) settings();

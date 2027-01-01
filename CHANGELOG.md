@@ -1,3 +1,7 @@
+## Termux browser
+
+- `connect-termux-origin` opens a read-only Termux browser
+
 ## Plugins and in-app update
 
 - Plugin manager: search, install, customize, uninstall

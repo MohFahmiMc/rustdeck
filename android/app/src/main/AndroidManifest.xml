@@ -20,5 +20,6 @@
     <service android:name=".KeepService"/>
     <activity android:name=".PluginsActivity"/>
     <activity android:name=".PreviewActivity"/>
+    <activity android:name=".TermuxFilesActivity"/>
   </application>
 </manifest>
