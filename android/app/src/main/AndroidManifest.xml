@@ -25,5 +25,6 @@
     <activity android:name=".TermuxFilesActivity"/>
     <activity android:name=".LegalActivity"/>
   <activity android:name=".VersionActivity"/>
+    <activity android:name=".AchievementsActivity"/>
   </application>
 </manifest>

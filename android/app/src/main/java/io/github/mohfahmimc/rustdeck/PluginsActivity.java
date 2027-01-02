@@ -118,6 +118,13 @@ public class PluginsActivity extends Activity {
         }
     }
 
+    private void achieve(String id, String title) {
+        SharedPreferences p = getSharedPreferences("MainActivity", MODE_PRIVATE);
+        if (p.getBoolean("got_" + id, false)) return;
+        p.edit().putBoolean("got_" + id, true).apply();
+        Toast.makeText(this, "Achievement unlocked: " + title, Toast.LENGTH_LONG).show();
+    }
+
     private void install(String id) {
         new Thread(() -> {
             try {
@@ -127,6 +134,7 @@ public class PluginsActivity extends Activity {
                         .setPositiveButton("Install", (d, w) -> {
                             try {
                                 Files.write(file(id).toPath(), code.getBytes("UTF-8"));
+                                achieve("plugin", "Plugged In");
                                 file(id).setExecutable(true);
                                 draw();
                             } catch (IOException e) {
@@ -140,6 +148,7 @@ public class PluginsActivity extends Activity {
     }
 
     private void manage(String id, String run) {
+        if (id.equals("backup")) achieve("backup", "Safe Keeper");
         String[] actions = {"Run", "Customize", "Update", "Uninstall"};
         new AlertDialog.Builder(this).setTitle(id).setItems(actions, (d, i) -> {
             if (i == 0) send(run);

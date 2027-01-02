@@ -50,6 +50,8 @@ class Updater {
                         s.fsync(out);
                     }
                     log.accept("\r\n\r\n  \u001b[38;5;40m✓ Downloaded\u001b[0m\r\n  Tap Install. Your packages stay.\r\n");
+                    a.getSharedPreferences("MainActivity", android.content.Context.MODE_PRIVATE)
+                            .edit().putBoolean("got_update", true).apply();
                     int flags = PendingIntent.FLAG_UPDATE_CURRENT
                             | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
                     s.commit(PendingIntent.getActivity(a, 2,

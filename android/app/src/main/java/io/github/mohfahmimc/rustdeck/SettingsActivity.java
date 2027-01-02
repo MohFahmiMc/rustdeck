@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.*;
 import android.view.Gravity;
+import android.content.SharedPreferences;
 import android.widget.*;
 
 public class SettingsActivity extends Activity {
@@ -40,6 +41,7 @@ public class SettingsActivity extends Activity {
         String[] names = {"Dark", "Rust", "Matrix", "Dracula"};
         int theme = prefs.getInt("theme", 0) % names.length;
         card("Theme: " + names[theme], "Tap to change", () -> {
+            getSharedPreferences("MainActivity", MODE_PRIVATE).edit().putBoolean("got_theme", true).apply();
             prefs.edit().putInt("theme", (theme + 1) % names.length).commit();
             draw();
         });
@@ -56,7 +58,10 @@ public class SettingsActivity extends Activity {
         card("Customize keys", "One line per row, space between keys", this::editKeys);
 
         header("SYSTEM");
-        card("Storage access", "Open Android permission", this::storage);
+        card("Storage access", "Open Android permission", () -> {
+            getSharedPreferences("MainActivity", MODE_PRIVATE).edit().putBoolean("got_storage", true).apply();
+            storage();
+        });
         card("Export settings", "Save to Download as rustdeck-settings.json", () -> {
             prefs.edit().putString("run_action", "export").apply();
             finish();

@@ -184,6 +184,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         side.addView(entry("Quick commands", this::commands));
         side.addView(entry("Share output", this::output));
         side.addView(entry("Plugins", () -> startActivity(new Intent(this, PluginsActivity.class))));
+        side.addView(entry("Achievements", () -> { drawer.closeDrawers(); startActivity(new Intent(this, AchievementsActivity.class)); }));
         side.addView(entry("Settings", this::settings));
         DrawerLayout.LayoutParams lp = new DrawerLayout.LayoutParams(dp(270), -1);
         lp.gravity = Gravity.LEFT;
