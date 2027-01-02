@@ -20,6 +20,11 @@ import org.json.JSONObject;
 public class MainActivity extends Activity implements TerminalViewClient, TerminalSessionClient {
     private static final String LATEST =
             "https://api.github.com/repos/MohFahmiMc/rustdeck/releases/latest";
+    static final String[] COLOR_NAMES =
+            {"Orange", "Red", "Yellow", "Green", "Blue", "Purple", "Pink", "White"};
+    static final String[] HEX = {"#ff8700", "#ff4d4d", "#ffd500", "#00d75f",
+            "#4da3ff", "#b18cff", "#ff6ec7", "#ffffff"};
+    private TextView brand;
     private TerminalView view;
     private TerminalSession session;
     private final List<TerminalSession> sessions = new ArrayList<>();
@@ -159,7 +164,8 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         side.setOrientation(LinearLayout.VERTICAL);
         side.setBackgroundColor(0xFF101010);
         side.setPadding(dp(12), dp(16), dp(12), dp(12));
-        side.addView(label("RustDeck", 22, 0xFFFF8700));
+        brand = label("RustDeck", 22, 0xFFFF8700);
+        side.addView(brand);
         side.addView(label("SESSIONS", 11, Color.GRAY));
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -216,7 +222,19 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
             Button b = item("[" + (i + 1) + "]", () -> { show(t); drawer.closeDrawers(); });
             b.setOnLongClickListener(v -> { t.finishIfRunning(); return true; });
             if (t == s) b.setBackgroundColor(0xFF333333);
-            list.addView(b);
+            HorizontalScrollView swipe = new HorizontalScrollView(this);
+            swipe.setHorizontalScrollBarEnabled(false);
+            swipe.setOnTouchListener((v, e) -> {
+                v.getParent().requestDisallowInterceptTouchEvent(true);
+                return false;
+            });
+            LinearLayout line = new LinearLayout(this);
+            line.addView(b, new LinearLayout.LayoutParams(dp(246), -2));
+            Button delete = item("Delete", t::finishIfRunning);
+            delete.setBackgroundColor(0xFFB3261E);
+            line.addView(delete, new LinearLayout.LayoutParams(dp(90), -1));
+            swipe.addView(line);
+            list.addView(swipe);
         }
     }
 
@@ -262,15 +280,13 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     }
 
     private void font() {
-        int choice = prefs.getInt("face", 0);
+        String path = prefs.getString("fontfile", "");
         android.graphics.Typeface face = android.graphics.Typeface.MONOSPACE;
-        File custom = new File(getFilesDir(), "tx/files/home/font.ttf");
-        if (choice == 1) face = android.graphics.Typeface.create("serif-monospace", 0);
-        if (choice == 2 && custom.exists()) {
+        if (!path.isEmpty() && new File(path).exists()) {
             try {
-                face = android.graphics.Typeface.createFromFile(custom);
+                face = android.graphics.Typeface.createFromFile(path);
             } catch (RuntimeException e) {
-                toast("font.ttf is not a valid font");
+                toast("Font cannot be used");
             }
         }
         view.setTypeface(face);
@@ -399,6 +415,64 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         if (yes == null) card.postDelayed(close, 3500);
     }
 
+    private android.speech.tts.TextToSpeech tts;
+
+    private void api(TerminalSession s, String call) {
+        int cut = call.indexOf(':');
+        if (cut < 0) return;
+        String cmd = call.substring(0, cut), arg = call.substring(cut + 1);
+        switch (cmd) {
+            case "toast": toast(arg); break;
+            case "vibrate": ((Vibrator) getSystemService(VIBRATOR_SERVICE)).vibrate(300); break;
+            case "torch": torch(arg.equals("on")); break;
+            case "clip-set": onCopyTextToClipboard(s, arg); break;
+            case "clip-get": {
+                ClipData clip = ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip();
+                reply(clip == null ? "" : String.valueOf(clip.getItemAt(0).coerceToText(this)));
+                break;
+            }
+            case "battery": {
+                BatteryManager b = (BatteryManager) getSystemService(BATTERY_SERVICE);
+                reply(b.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) + "%"
+                        + (b.isCharging() ? " charging" : ""));
+                break;
+            }
+            case "device":
+                reply(Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE);
+                break;
+            case "notify": {
+                NotificationManager nm = getSystemService(NotificationManager.class);
+                nm.createNotificationChannel(new NotificationChannel("api", "API",
+                        NotificationManager.IMPORTANCE_DEFAULT));
+                nm.notify(2, new Notification.Builder(this, "api").setSmallIcon(R.drawable.icon)
+                        .setContentTitle("RustDeck").setContentText(arg).build());
+                break;
+            }
+            case "share":
+                startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND)
+                        .setType("text/plain").putExtra(Intent.EXTRA_TEXT, arg), "Share"));
+                break;
+            case "open":
+                if (arg.matches("https?://\\S+")) banner("Open link?", arg,
+                        () -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(arg))), () -> { });
+                break;
+            case "say":
+                if (tts != null) tts.speak(arg, 0, null, "say");
+                else tts = new android.speech.tts.TextToSpeech(this, status -> {
+                    if (status == 0) tts.speak(arg, 0, null, "say");
+                });
+                break;
+        }
+    }
+
+    private void reply(String text) {
+        File tmp = new File(getFilesDir(), "api.tmp");
+        try (FileWriter w = new FileWriter(tmp)) {
+            w.write(text + "\n");
+        } catch (IOException ignored) { }
+        tmp.renameTo(new File(getFilesDir(), "api.out"));
+    }
+
     private void torch(boolean on) {
         try {
             android.hardware.camera2.CameraManager cm =
@@ -511,7 +585,10 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         p.setProperty("background", t[0]);
         p.setProperty("foreground", t[1]);
         p.setProperty("cursor", t[1]);
-        p.setProperty("color40", "#ff8700");
+        String pick = HEX[prefs.getInt("accent", 0) % HEX.length];
+        p.setProperty("color40", pick);
+        p.setProperty("color208", pick);
+        brand.setTextColor(Color.parseColor(pick));
         TerminalColors.COLOR_SCHEME.updateWith(p);
         for (TerminalSession s : sessions) {
             if (s.getEmulator() != null) s.getEmulator().mColors.reset();
@@ -552,6 +629,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     public void onTitleChanged(TerminalSession s) {
         String t = s.getTitle();
         if (t == null || !t.startsWith("rust:")) return;
+        if (t.startsWith("rust:api:")) { api(s, t.substring(9)); return; }
         if (t.equals("rust:vibrate")) ((Vibrator) getSystemService(VIBRATOR_SERVICE)).vibrate(300);
         if (t.startsWith("rust:torch:")) torch(t.endsWith("on"));
         if (t.startsWith("rust:clip:")) onCopyTextToClipboard(s, t.substring(10));

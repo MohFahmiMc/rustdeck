@@ -91,7 +91,7 @@ public class PluginsActivity extends Activity {
     private void draw() {
         list.removeAllViews();
         card(installedOnly ? "Showing: Installed" : "Showing: All",
-                all.length() + " plugins, tap to switch", 0xFFFF8700, () -> {
+                all.length() + " plugins, tap to switch", Color.parseColor(MainActivity.HEX[getSharedPreferences("MainActivity", 0).getInt("accent", 0)]), () -> {
             installedOnly = !installedOnly;
             draw();
         });
@@ -107,7 +107,7 @@ public class PluginsActivity extends Activity {
             });
         }
         if (query.matches("[a-z0-9+.-]+")) {
-            card("Search packages: " + query, "Runs pkg search in the terminal", 0xFFFF8700,
+            card("Search packages: " + query, "Runs pkg search in the terminal", Color.parseColor(MainActivity.HEX[getSharedPreferences("MainActivity", 0).getInt("accent", 0)]),
                     () -> send("pkg search " + query + "\n"));
         }
     }

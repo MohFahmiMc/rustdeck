@@ -95,14 +95,25 @@ alias rustreload='source ~/.bashrc'
 alias rustset='nano ~/.bashrc'
 alias rust-setting='rust-settings'
 R
-tool() {
-  printf '#!%s/usr/bin/sh\nprintf "\\033]0;\\007\\033]0;%s\\007" %s\n' "$T" "$1" "$3" > $U/bin/$2
-  chmod 700 $U/bin/$2
-}
-tool rust:toast:%s termux-toast '"$*"'
-tool rust:vibrate termux-vibrate
-tool rust:torch:%s termux-torch '"$1"'
-tool rust:clip:%s termux-clipboard-set '"$*"'
+rm -f $U/bin/termux-toast $U/bin/termux-vibrate $U/bin/termux-torch $U/bin/termux-clipboard-set
+cat > $U/bin/rustdeck-api <<'API'
+#!/data/data/com.termux/files/usr/bin/sh
+o=@OUT@
+c=$1; [ $# -gt 0 ] && shift
+case $c in
+  toast|vibrate|torch|clip-set|clip-get|battery|device|notify|share|open|say) ;;
+  *) echo "rustdeck-api toast|notify|say|share|clip-set TEXT"
+     echo "rustdeck-api torch on|off, open URL, vibrate, battery, device, clip-get"; exit 1 ;;
+esac
+rm -f "$o"
+printf '\033]0;\007\033]0;rust:api:%s:%s\007' "$c" "$*"
+case $c in battery|device|clip-get)
+  i=0; while [ ! -f "$o" ] && [ $i -lt 30 ]; do sleep 0.1; i=$((i+1)); done
+  cat "$o" 2>/dev/null ;;
+esac
+API
+sed -i "s|@OUT@|$HOME/api.out|" $U/bin/rustdeck-api
+chmod 700 $U/bin/rustdeck-api
 
 ln -sf $LIB/libtalloc.so lib/libtalloc.so.2
 export PROOT_TMP_DIR=$HOME/tmp PROOT_LOADER=$LIB/libloader.so

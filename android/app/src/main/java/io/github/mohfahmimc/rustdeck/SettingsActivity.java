@@ -42,12 +42,16 @@ public class SettingsActivity extends Activity {
             prefs.edit().putInt("theme", (theme + 1) % names.length).commit();
             draw();
         });
-        String[] faces = {"Mono", "Serif mono", "Custom (~/font.ttf)"};
-        int face = prefs.getInt("face", 0) % faces.length;
-        card("Font: " + faces[face], "Tap to change", () -> {
-            prefs.edit().putInt("face", (face + 1) % faces.length).apply();
-            draw();
-        });
+        int accent = prefs.getInt("accent", 0) % MainActivity.HEX.length;
+        card("Accent color: " + MainActivity.COLOR_NAMES[accent], "Prompt, logo, titles", () ->
+                new android.app.AlertDialog.Builder(this).setTitle("Accent color")
+                        .setItems(MainActivity.COLOR_NAMES, (d, i) -> {
+                            prefs.edit().putInt("accent", i).commit();
+                            draw();
+                        }).show());
+        String path = prefs.getString("fontfile", "");
+        card("Font: " + (path.isEmpty() ? "Default" : new java.io.File(path).getName()),
+                "System fonts, or put font.ttf in home", this::pickFont);
         card("Customize keys", "One line per row, space between keys", this::editKeys);
 
         header("SYSTEM");
@@ -91,7 +95,7 @@ public class SettingsActivity extends Activity {
     }
 
     private void header(String s) {
-        text(s, 12, 0xFFFF8700).setPadding(dp(4), dp(22), 0, dp(4));
+        text(s, 12, Color.parseColor(MainActivity.HEX[prefs.getInt("accent", 0)])).setPadding(dp(4), dp(22), 0, dp(4));
     }
 
     private LinearLayout card(String title, String sub, Runnable action) {
@@ -132,6 +136,26 @@ public class SettingsActivity extends Activity {
                         prefs.edit().putString("keys", in.getText().toString()).apply())
                 .setNeutralButton("Reset", (d, w) -> prefs.edit().remove("keys").apply())
                 .setNegativeButton("Cancel", null).show();
+    }
+
+    private void pickFont() {
+        java.util.List<java.io.File> files = new java.util.ArrayList<>();
+        java.io.File own = new java.io.File(getFilesDir(), "tx/files/home/font.ttf");
+        if (own.exists()) files.add(own);
+        java.io.File[] system = new java.io.File("/system/fonts").listFiles();
+        if (system != null) {
+            java.util.Arrays.sort(system);
+            for (java.io.File f : system) {
+                if (f.getName().endsWith(".ttf") || f.getName().endsWith(".otf")) files.add(f);
+            }
+        }
+        String[] names = new String[files.size() + 1];
+        names[0] = "Default";
+        for (int i = 0; i < files.size(); i++) names[i + 1] = files.get(i).getName();
+        new android.app.AlertDialog.Builder(this).setTitle("Font").setItems(names, (d, i) -> {
+            prefs.edit().putString("fontfile", i == 0 ? "" : files.get(i - 1).getPath()).commit();
+            draw();
+        }).show();
     }
 
     private void size(float f) {
