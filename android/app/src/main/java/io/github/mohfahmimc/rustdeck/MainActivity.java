@@ -178,6 +178,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         side.setPadding(dp(12), dp(16), dp(12), dp(12));
         brand = label("RustDeck", 22, 0xFFFF8700);
         side.addView(brand);
+        side.addView(divider());
         side.addView(label("SESSIONS", 11, Color.GRAY));
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -185,6 +186,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         scroll.addView(list);
         side.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         side.addView(entry("+  New session", () -> { newSession(); drawer.closeDrawers(); }));
+        side.addView(divider());
         side.addView(label("MENU", 11, Color.GRAY));
         side.addView(entry("Keyboard", R.drawable.ic_key, () -> { drawer.closeDrawers(); keyboard().toggleSoftInput(0, 0); }));
         side.addView(entry("Quick commands", R.drawable.ic_bolt, this::commands));
@@ -192,7 +194,9 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         side.addView(entry("Plugins", R.drawable.ic_plugin, () -> { drawer.closeDrawers(); startActivity(new Intent(this, PluginsActivity.class)); }));
         side.addView(entry("Achievements", R.drawable.ic_trophy, () -> { drawer.closeDrawers(); startActivity(new Intent(this, AchievementsActivity.class)); }));
         side.addView(entry("Settings", R.drawable.ic_settings, this::settings));
-        DrawerLayout.LayoutParams lp = new DrawerLayout.LayoutParams(dp(270), -1);
+        int screenW = getResources().getDisplayMetrics().widthPixels;
+        int drawerW = Math.min(dp(300), (int) (screenW * 0.82));
+        DrawerLayout.LayoutParams lp = new DrawerLayout.LayoutParams(drawerW, -1);
         lp.gravity = Gravity.LEFT;
         drawer.addView(side, lp);
         drawer.addDrawerListener(new DrawerLayout.DrawerListener() {
@@ -206,12 +210,22 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
 
     private int dp(int v) { return (int) (v * density); }
 
+    private View divider() {
+        View v = new View(this);
+        v.setBackgroundColor(0xFF2A2A2A);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(1));
+        lp.setMargins(dp(4), dp(10), dp(4), dp(10));
+        v.setLayoutParams(lp);
+        return v;
+    }
+
     private TextView label(String text, int sp, int color) {
         TextView t = new TextView(this);
         t.setText(text);
         t.setTextSize(sp);
         t.setTextColor(color);
-        t.setPadding(dp(8), dp(12), dp(8), dp(8));
+        t.setLetterSpacing(0.08f);
+        t.setPadding(dp(10), dp(4), dp(8), dp(6));
         return t;
     }
 
@@ -222,12 +236,19 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     private Button entry(String text, int icon, Runnable action) {
         Button b = item(text, action);
         b.setAllCaps(false);
+        b.setTextSize(15);
         b.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
-        b.setPadding(dp(12), 0, dp(12), 0);
+        b.setPadding(dp(14), 0, dp(12), 0);
+        b.setMinHeight(dp(48));
+        b.setMinimumHeight(dp(48));
+        android.util.TypedValue tv = new android.util.TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true);
+        b.setBackgroundResource(tv.resourceId);
         if (icon != 0) {
             b.setCompoundDrawablesWithIntrinsicBounds(icon, 0, 0, 0);
-            b.setCompoundDrawablePadding(dp(14));
+            b.setCompoundDrawablePadding(dp(16));
         }
+        b.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(48)));
         return b;
     }
 
