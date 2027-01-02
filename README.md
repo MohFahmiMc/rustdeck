@@ -1,232 +1,289 @@
 <div align="center">
 
-<img src="docs/logo.svg" width="120" alt="RustDeck logo">
+<img src="docs/logo.svg" width="128" alt="RustDeck logo">
 
 # RustDeck
 
-**An orange little terminal with a Linux environment for Android. No root.**
+### A small, orange Linux terminal for Android. No root needed.
 
 [![Release](https://img.shields.io/github/v/release/MohFahmiMc/rustdeck?color=FF8700&style=for-the-badge)](https://github.com/MohFahmiMc/rustdeck/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/MohFahmiMc/rustdeck/total?color=FF8700&style=for-the-badge)](https://github.com/MohFahmiMc/rustdeck/releases)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue?style=for-the-badge)](LICENSE)
-[![Android](https://img.shields.io/badge/Android-8.0%2B%20(ARM64)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/MohFahmiMc/rustdeck/releases/latest)
+[![Android](https://img.shields.io/badge/Android-8.0%2B%20ARM64-3DDC84?style=for-the-badge&logo=android&logoColor=white)](#requirements)
 
-[![Build CI](https://img.shields.io/github/actions/workflow/status/MohFahmiMc/rustdeck/ci.yml?label=Build&style=flat-square)](https://github.com/MohFahmiMc/rustdeck/actions/workflows/ci.yml)
-[![Core CI](https://img.shields.io/github/actions/workflow/status/MohFahmiMc/rustdeck/core.yml?label=Core&style=flat-square)](https://github.com/MohFahmiMc/rustdeck/actions/workflows/core.yml)
-![Rust](https://img.shields.io/badge/Rust-2021-DEA584?style=flat-square&logo=rust&logoColor=black)
-![Bash](https://img.shields.io/badge/Bash-Plugins-4EAA25?style=flat-square&logo=gnubash&logoColor=white)
-![Android NDK](https://img.shields.io/badge/Android-NDK%20%2F%20XML-3DDC84?style=flat-square&logo=android&logoColor=white)
-
-[Download](https://github.com/MohFahmiMc/rustdeck/releases/latest) · [Features](#features) · [Plugins](#built-in-plugins) · [Commands](#commands) · [Architecture](#architecture) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/MohFahmiMc/rustdeck/issues)
+**[Download APK](https://github.com/MohFahmiMc/rustdeck/releases/latest)** · [Features](#features) · [Install](#installation) · [Commands](#commands) · [Plugins](#plugins) · [FAQ](#faq) · [Changelog](CHANGELOG.md)
 
 </div>
 
 ---
 
-## Table of Contents
+## Table of contents
 
 - [What is RustDeck?](#what-is-rustdeck)
 - [Features](#features)
-- [Built-in Plugins](#built-in-plugins)
-- [Requirements & Installation](#requirements--installation)
-- [Quick Start](#quick-start)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Quick start](#quick-start)
 - [Commands](#commands)
-- [Architecture](#architecture)
-- [Tech Stack](#tech-stack)
-- [Building & Development](#building--development)
-- [Limitations & Troubleshooting](#limitations--troubleshooting)
-- [Credits & License](#credits--license)
+- [rustdeck-api](#rustdeck-api)
+- [Plugins](#plugins)
+- [Customization](#customization)
+- [Updating](#updating)
+- [How it works](#how-it-works)
+- [Building](#building)
+- [FAQ](#faq)
+- [Privacy and terms](#privacy-and-terms)
+- [Credits and license](#credits-and-license)
 
 ---
 
 ## What is RustDeck?
 
-**RustDeck** is a lightweight, fast terminal app with a full Linux userland for Android — no root required.
+RustDeck is a terminal app for Android with a Linux environment inside it. The APK stays small: the Linux base system (the Termux bootstrap) is downloaded once on first launch. After that, `pkg` installs whatever you need.
 
-The APK stays small by design: on first launch, RustDeck downloads the Termux Linux base system once, and from there you can install packages on demand using `pkg`. Under the hood, its core terminal emulation, native library, and `deck` CLI utilities are written in **Rust** and compiled with aggressive size optimizations (`opt-level = "z"`, LTO, stripped binaries) specifically for 64-bit ARM (`aarch64`) Android devices.
+The terminal screen and packages come from the [Termux](https://github.com/termux) project. RustDeck adds its own interface, menus, plugins, Android commands and a small helper tool written in Rust.
+
+> RustDeck is a young personal project and is **not** affiliated with Termux.
 
 ---
 
 ## Features
 
 ### Terminal
-- **Multi-session support** — Open and switch between multiple terminal sessions seamlessly.
-- **Pinch to zoom** — Adjust terminal font size smoothly on the fly.
-- **Customizable extra keys** — Full row of hardware-like keys (`CTRL`, `ALT`, `SHIFT`, `F1–F12`, arrows, and more) tailored to your workflow.
-- **Built-in themes** — Switch between **Rust**, **Classic**, **Matrix**, and **Dracula**.
-- **Quick commands & output sharing** — Run frequent snippets quickly and share or save terminal output directly.
+- Multiple sessions; swipe a session left to delete it
+- Pinch to zoom, and the size is remembered
+- Custom extra keys: `CTRL`, `ALT`, `SHIFT`, `F1`–`F12`, arrows and your own text
+- Quick commands you can run with one tap
+- Share terminal output or save it to Download
 
-### Plugin Ecosystem
-- **Built-in plugin manager** — Search, install, edit, update, and remove Bash plugins right from the app.
-- **Ready-to-use developer helpers** — Includes one-tap installers for Python, Node.js, Git, and Micro, plus error diagnostics, local web preview, full backup/restore, and an AI CLI helper.
+### Look
+- Themes: **Dark**, **Rust**, **Matrix**, **Dracula**
+- 8 accent colors, orange by default
+- Any system font, or your own `~/font.ttf`
+- Small online/offline indicator above the keys (can be turned off)
 
-### Comfort & Integration
-- **In-app updates** — Download and apply updates directly inside RustDeck without wiping your installed packages.
-- **Background wake lock** — Persistent notification with wake lock to help keep long-running sessions alive.
-- **Original Termux access** — Read-only browser for your original Termux home directory via `connect-termux-origin`.
-- **Localhost web preview** — Built-in Android network security config permits local cleartext traffic (`localhost` and `127.0.0.1`) for instant web development previews.
-
----
-
-## Built-in Plugins
-
-All plugins live in [`plugins/`](plugins/) and can be managed directly through RustDeck:
-
-| Plugin | Script | Description |
-| :--- | :--- | :--- |
-| **AI Helper** (`rp-ai`) | `ai.sh` | Ask questions from the terminal via the Anthropic API (`claude-haiku-5-5`). Requires your own paid API key, stored with `umask 077` at `~/.config/rustdeck/anthropic.key`. |
-| **Web Preview** | `preview.sh` | Starts a local Python HTTP server on `127.0.0.1:8080` and emits the `rust:preview` OSC title signal. |
-| **Error Finder** (`rp-errors`) | `errors.sh` | Runs a command, captures stderr/stdout, highlights the first error line, suggests Termux fixes (`pkg search`, `chmod +x`, storage setup), and generates a DuckDuckGo search link. |
-| **Backup** | `backup.sh` | Compresses Termux `home` and `usr` (excluding `.cache` and `~/.config/rustdeck`) into `/storage/emulated/0/Download/rustdeck-backup.tar.gz`. |
-| **Restore** | `restore.sh` | Restores `rustdeck-backup.tar.gz` from Downloads with an interactive overwrite confirmation prompt. |
-| **System Info** | `info.sh` | Runs `deck info` and displays disk usage for `$PREFIX` and `$HOME`. |
-| **Git Setup** | `git.sh` | Installs `git` and interactively configures global `user.name` and `user.email`. |
-| **Python Setup** | `python.sh` | Installs `python` and prints the installed version. |
-| **Node.js Setup** | `node.sh` | Installs `nodejs` and verifies both `node` and `npm` versions. |
-| **Micro Editor** | `micro.sh` | Installs the `micro` terminal text editor if missing and launches it immediately. |
-| **System Update** | `update.sh` | Runs `pkg update -y && pkg upgrade -y` in one step. |
+### Convenience
+- Settings page, plugin manager and achievements
+- Export and import your settings
+- Asks before downloading an app update
+- Notification with wake lock for long-running sessions
+- Read-only browser for your original Termux home folder
 
 ---
 
-## Requirements & Installation
+## Requirements
 
-### Requirements
-- **Android 8.0 (Oreo)** or higher
-- **64-bit ARM (`aarch64`)** device
-- Active internet connection on first launch (to download the Linux base system)
-
-### Steps
-1. Download `rustdeck.apk` from [Releases](https://github.com/MohFahmiMc/rustdeck/releases/latest).
-2. Enable **Install unknown apps** if prompted and install the APK.
-   > **Note on Play Protect:** Google Play Protect may display a warning because RustDeck targets an older Android API level. This is intentional and required so Android allows executing binaries inside the app's private data directory.
-3. Open RustDeck with an internet connection and wait for the one-time bootstrap to complete.
+| Item | Requirement |
+|---|---|
+| Android | 8.0 or newer |
+| CPU | 64-bit ARM (`aarch64`) |
+| Internet | Required on first launch and for installing packages |
+| Storage | About 90 MB after setup, more as you add packages |
 
 ---
 
-## Quick Start
+## Installation
 
-After the first launch finishes, update your packages and set up shared storage:
+1. Download `rustdeck.apk` from the [latest release](https://github.com/MohFahmiMc/rustdeck/releases/latest).
+2. Open it and allow **Install unknown apps** if asked.
+3. Open RustDeck while online and wait for the one-time download and setup.
 
-```bash
-pkg update && pkg upgrade
-pkg install git python
-rust-setup-storage
-```
+### About the Play Protect warning
+Play Protect may warn you or block the install. RustDeck targets an older Android API level (`targetSdk 28`) so that installed packages are allowed to run from the app's private folder. Only install APKs from this repository, and read the code if you are unsure.
 
-Check your device and storage breakdown:
+---
 
-```bash
-deck info
-deck size ~
-```
-
-Preview a local HTML project:
+## Quick start
 
 ```bash
-# Runs a local server at [http://127.0.0.1:8080](http://127.0.0.1:8080)
-bash plugins/preview.sh
+pkg update && pkg upgrade        # update packages
+pkg install git python nano      # install some tools
+rust-setup-storage               # allow shared storage
+cd ~/storage/downloads           # go to your Download folder
 ```
+
+If a mirror fails, `pkg` retries once with the official Termux mirror.
 
 ---
 
 ## Commands
 
 | Command | What it does |
-| :--- | :--- |
-| `rust-help` | List all available RustDeck commands |
-| `rust-setup-storage` | Grant storage permission and symlink shared Android storage |
-| `rust-update` | Check for and download app updates |
-| `rust-settings` | Open RustDeck settings |
-| `rust-about` | Show app version and info |
-| `rust-toast TEXT` | Display an Android toast notification from the shell |
-| `connect-termux-origin` | Browse your original Termux home folder (read-only) |
-| `deck info` | Display device and environment information |
-| `deck size [DIR]` | Find the largest files and folders in a directory |
+|---|---|
+| `rust-help` | Show RustDeck commands |
+| `rust-setup-storage` | Allow and link shared storage |
+| `rust-settings` / `rust-setting` | Open Settings |
+| `rust-update` | Check for an app update |
+| `rust-about` | About RustDeck |
+| `rust-toast TEXT` | Show a short message |
+| `rustset` | Edit `~/.bashrc` |
+| `rustreload` | Reload `~/.bashrc` |
+| `connect-termux-origin` | Browse your original Termux home |
+| `deck info` | Memory and CPU information |
+| `deck size [DIR]` | Largest files and folders |
 
 ---
 
-## Architecture
+## rustdeck-api
 
-RustDeck is organized into modular Rust crates, an Android shell, and Bash plugins:
+Built into the app, so no extra APK is needed.
+
+| Command | Action |
+|---|---|
+| `rustdeck-api toast TEXT` | Show a message |
+| `rustdeck-api notify TEXT` | Send a notification |
+| `rustdeck-api say TEXT` | Text to speech |
+| `rustdeck-api share TEXT` | Share text |
+| `rustdeck-api open URL` | Open a link (asks first) |
+| `rustdeck-api vibrate` | Vibrate |
+| `rustdeck-api torch on\|off` | Flashlight |
+| `rustdeck-api clip-set TEXT` | Copy to clipboard |
+| `rustdeck-api clip-get` | Read the clipboard |
+| `rustdeck-api battery` | Battery level |
+| `rustdeck-api device` | Device model and Android version |
+
+Short forms also work, for example `rustdeck-torch on` and `rustdeck-battery`.
+
+Camera, location and SMS are not supported.
+
+---
+
+## Plugins
+
+Open the side menu and choose **Plugins** to search, install, edit, update or remove them. The code is shown before you install.
+
+| Plugin | Command | Description |
+|---|---|---|
+| Error Finder | `rp-errors CMD` | Run a command and explain the first error |
+| Python Setup | `rp-python` | Install Python |
+| Node.js Setup | `rp-node` | Install Node.js and npm |
+| Git Setup | `rp-git` | Install Git and set your name |
+| Micro Editor | `rp-micro` | Install and open micro |
+| Quick Upgrade | `rp-update` | Update all packages |
+| System Info | `rp-info` | Device and disk usage |
+| Web Preview | `rp-preview` | Serve the current folder and preview it |
+| Backup | `rp-backup` | Save `home` and `usr` to Download |
+| Restore | `rp-restore` | Restore the last backup |
+| AI Helper | `rp-ai QUESTION` | Ask Claude using your own **paid** API key |
+
+> Test that a restore works before you rely on a backup.
+
+### Writing your own plugin
+1. Add `plugins/yourid.sh`.
+2. Add an entry to `plugins/index.json`:
+
+```json
+{"id": "yourid", "name": "My Plugin", "desc": "What it does", "run": "rp-yourid\n"}
+```
+
+The `id` may only contain `a-z`, `0-9` and `-`. No new APK is needed.
+
+---
+
+## Customization
+
+- **Extra keys:** Settings → Customize keys. One line is one row, with a space between keys.
+- **Font:** Settings → Font, or place `font.ttf` in your home folder.
+- **Colors:** Settings → Theme and Accent color.
+- **Move settings:** Export saves `rustdeck-settings.json` to Download; Import reads it back.
+- **Background:** set RustDeck's battery mode to **Unrestricted** and turn on the wake lock from the notification.
+
+---
+
+## Updating
+
+When a new release is found, RustDeck asks first. If you accept, the download progress appears in the terminal, then Android asks you to confirm **Install**. This confirmation cannot be skipped. Your files and packages stay, so do not uninstall first.
+
+---
+
+## How it works
 
 ```text
-rustdeck/
-├── Cargo.toml                  # Root RustDeck binary crate (v0.4.0)
-├── core/
-│   └── Cargo.toml              # deck-core (v0.1.0) — VT100 terminal emulation & libc bindings
-├── native/
-│   └── Cargo.toml              # rustdeck (v0.2.0) — cdylib native bridge for Android
-├── tool/
-│   └── Cargo.toml              # deck (v1.0.0) — lightweight CLI utility (info, size)
-├── android/
-│   ├── gradle.properties       # AndroidX configuration
-│   └── app/src/main/res/
-│       ├── drawable/icon.xml   # Adaptive vector app icon
-│       └── xml/net.xml         # Localhost cleartext network security config
-├── plugins/                    # 11 built-in Termux Bash plugins
-├── update.sh                   # Dev script: push, trigger ci.yml, install binary to $PREFIX/bin
-├── apk.sh                      # Dev script: push, trigger apk.yml, download APK to Downloads
-└── .github/workflows/
-    ├── ci.yml                  # Cross-compile rustdeck (aarch64-linux-android, API 24)
-    └── core.yml                # Run cargo test & build deck-core (aarch64-linux-android, API 26)
+┌──────────────────────────────┐
+│ RustDeck app (Java)          │  menus, settings, Android commands
+├──────────────────────────────┤
+│ Termux terminal-view         │  the terminal screen
+├──────────────────────────────┤
+│ proot                        │  maps the app folder to Termux paths
+├──────────────────────────────┤
+│ Termux bootstrap and pkg     │  bash, apt, nano and your packages
+└──────────────────────────────┘
+```
+
+### Repository layout
+
+```text
+android/    Android app
+plugins/    Plugin scripts and index.json
+tool/       deck helper (Rust), shipped in the app
+core/       Experimental Rust terminal core, not used by the app yet
+docs/       Logo
+boot.sh     Prepares proot, the bootstrap and deck during the build
+apk.sh      Push, build on GitHub Actions and download the APK
 ```
 
 ---
 
-## Tech Stack
+## Building
 
-| Layer | Technologies |
-| :--- | :--- |
-| **Core & CLI** | Rust (Edition 2021), `vt100` (`0.15`), `libc` (`0.2`) |
-| **Release Optimization** | `opt-level = "z"`, `lto = true`, `strip = true`, `panic = "abort"` |
-| **Android Layer** | Android NDK (`aarch64-linux-android-clang`), AndroidX, XML Vector Drawables |
-| **Plugins & Scripting** | Bash, `curl`, `jq`, `tar`, Python `http.server`, Termux `pkg` |
-| **CI/CD & Tooling** | GitHub Actions, GitHub CLI (`gh`) |
+1. Fork the repository.
+2. In **Settings → Secrets and variables → Actions**, add `KEY_B64` (your signing keystore in Base64, PKCS12, alias `deck`) and `KEY_PASS`.
+3. Run the **Release** workflow from the Actions tab.
 
----
+The app has the repository address in its source code, so change it in a fork.
 
-## Building & Development
-
-### Signed Release APK (GitHub Actions)
-1. Fork this repository.
-2. Add the following repository secrets in **Settings → Secrets and variables → Actions**:
-   - `KEY_B64` — Base64-encoded Android signing keystore.
-   - `KEY_PASS` — Keystore / key password.
-3. Run the **Release** workflow manually from the **Actions** tab.
-
-### CI Workflows
-- **Build (`ci.yml`)** — Cross-compiles the root `rustdeck` binary for `aarch64-linux-android` (NDK API 24) and uploads it as an artifact.
-- **Core (`core.yml`)** — Runs unit tests (`cargo test`) and cross-compiles `deck-core` for `aarch64-linux-android` (NDK API 26).
-
-### Automated Dev Scripts (from Termux / RustDeck)
-With `gh` authenticated (`gh auth login`), you can push, build on GitHub Actions, and pull the result in one command:
+From Termux, with `gh` signed in:
 
 ```bash
-# Build & install the latest rustdeck binary to $PREFIX/bin/rustdeck
-bash update.sh "your commit message"
-
-# Build & download the latest rustdeck.apk to ~/storage/downloads/rustdeck.apk
-bash apk.sh "release message"
+bash apk.sh "your message"
 ```
 
-### Local Core Tests
-```bash
-cargo test --manifest-path core/Cargo.toml
-```
+Never commit your keystore or password.
 
 ---
 
-## Limitations & Troubleshooting
+## FAQ
 
-- **Performance (`proot`):** Packages run inside `proot`, which adds syscall overhead and is slower than native Linux execution.
-- **No root / containers:** There is no real root access, no Docker, and no `systemd`.
-- **No Termux:API:** `Termux:API` add-on commands are not supported.
-- **Background process limits:** Even with wake lock enabled, aggressive OEM battery optimizers or Android's Phantom Process Killer may terminate background sessions. Exclude RustDeck from battery optimization in Android Settings for best results.
-- **Backup fails:** Run `rust-setup-storage` first so RustDeck has permission to write to `/storage/emulated/0/Download/`.
+**Is this the same as Termux?**
+No. It uses Termux components and packages, but it is a separate app. Termux is more mature and faster.
+
+**Why can packages be slower?**
+They run through `proot`, which adds overhead.
+
+**Do I have root?**
+No. Docker, systemd and kernel modules do not work.
+
+**Can RustDeck use packages installed in Termux?**
+No. Android keeps app data private. `connect-termux-origin` only shows the Termux home folder, read-only.
+
+**Why did my session stop in the background?**
+Android or your phone's battery saver can still stop apps. See [Customization](#customization).
+
+**`pkg` fails. What now?**
+Check your connection, then run `pkg update` or `termux-change-repo`.
 
 ---
 
-## Credits & License
+## Privacy and terms
 
-Built on top of the incredible work by [Termux](https://github.com/termux) and [proot](https://github.com/termux/proot).
+RustDeck has no ads and no analytics. It contacts GitHub for updates and the first download, and package mirrors when you use `pkg`. The AI Helper sends your question to Anthropic using your key, which is stored in your private app folder.
 
-Created by [MohFahmiMc](https://github.com/MohFahmiMc). Licensed under the **GNU General Public License v3.0** — see [LICENSE](LICENSE) for details.
+The software is provided as is, without warranty. The full texts are in the app under Settings.
+
+---
+
+## Credits and license
+
+- [Termux](https://github.com/termux): terminal view, bootstrap and packages
+- [proot](https://github.com/termux/proot)
+- AndroidX
+
+Licensed under the [GNU GPL v3.0](LICENSE).
+
+<div align="center">
+
+© 2027 RustDeck
+
+Found a bug? [Open an issue](https://github.com/MohFahmiMc/rustdeck/issues).
+
+</div>
