@@ -89,6 +89,21 @@ rm -f $U/bin/termux-setup-storage
 echo "$VER $LIB" > .ver
 fi
 
+mkdir -p $B/cache/apt/archives/partial
+grep -q rustreload $B/files/home/.bashrc 2>/dev/null || cat >> $B/files/home/.bashrc <<'R'
+alias rustreload='source ~/.bashrc'
+alias rustset='nano ~/.bashrc'
+alias rust-setting='rust-settings'
+R
+tool() {
+  printf '#!%s/usr/bin/sh\nprintf "\\033]0;\\007\\033]0;%s\\007" %s\n' "$T" "$1" "$3" > $U/bin/$2
+  chmod 700 $U/bin/$2
+}
+tool rust:toast:%s termux-toast '"$*"'
+tool rust:vibrate termux-vibrate
+tool rust:torch:%s termux-torch '"$1"'
+tool rust:clip:%s termux-clipboard-set '"$*"'
+
 ln -sf $LIB/libtalloc.so lib/libtalloc.so.2
 export PROOT_TMP_DIR=$HOME/tmp PROOT_LOADER=$LIB/libloader.so
 export LD_LIBRARY_PATH=$HOME/lib:$LIB

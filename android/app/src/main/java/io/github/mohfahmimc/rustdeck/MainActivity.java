@@ -33,7 +33,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        prefs = getPreferences(MODE_PRIVATE);
+        prefs = getSharedPreferences("MainActivity", MODE_PRIVATE);
         density = getResources().getDisplayMetrics().density;
         font = prefs.getFloat("font", 13);
 
@@ -58,6 +58,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         apply();
         newSession();
         view.requestFocus();
+        achieve("first", "Welcome, Rustacean");
         checkUpdate(true);
     }
 
@@ -124,6 +125,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     }
 
     private void newSession() {
+        if (!sessions.isEmpty()) achieve("multi", "Multitasker");
         File home = getFilesDir();
         try {
             if (!new File(home, ".tx").exists() && !new File(home, "bootstrap.bin").exists()) {
@@ -219,6 +221,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     }
 
     private void commands() {
+        achieve("fast", "Speedrunner");
         String saved = prefs.getString("quick", "pkg update && pkg upgrade\ngit status\ngit pull");
         String[] list = saved.split("\n");
         new AlertDialog.Builder(this).setTitle("Quick commands")
@@ -274,6 +277,7 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     }
 
     private void settings() {
+        achieve("tinker", "Tinkerer");
         startActivity(new Intent(this, SettingsActivity.class));
     }
 
@@ -343,17 +347,66 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
                 JSONObject release = new JSONObject(body);
                 String tag = release.getString("tag_name");
                 if (tag.equals("v" + version())) {
-                    if (!quiet) term("\r\nRustDeck is up to date\r\n");
+                    if (!quiet) runOnUiThread(() -> banner("RustDeck", "Up to date", null, null));
                     return;
                 }
+                if (quiet && tag.equals(prefs.getString("skip", ""))) return;
                 String url = release.getJSONArray("assets").getJSONObject(0)
                         .getString("browser_download_url");
-                term("\r\n\u001b[1;38;5;208m  RustDeck update " + tag + "\u001b[0m\r\n\r\n");
-                runOnUiThread(() -> Updater.install(this, url, this::term));
+                runOnUiThread(() -> banner("Update " + tag + " available", "Install now?",
+                        () -> Updater.install(this, url, this::term),
+                        () -> prefs.edit().putString("skip", tag).apply()));
             } catch (Exception e) {
                 if (!quiet) term("\r\nUpdate check failed\r\n");
             }
         }).start();
+    }
+
+    private void achieve(String id, String title) {
+        if (prefs.getBoolean("got_" + id, false)) return;
+        prefs.edit().putBoolean("got_" + id, true).apply();
+        view.post(() -> banner("Achievement unlocked!", title, null, null));
+    }
+
+    private void banner(String title, String sub, Runnable yes, Runnable no) {
+        if (isFinishing()) return;
+        LinearLayout card = new LinearLayout(this);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(14), dp(10), dp(8), dp(10));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xF0212121);
+        bg.setStroke(dp(2), 0xFF555555);
+        bg.setCornerRadius(dp(6));
+        card.setBackground(bg);
+        TextView text = new TextView(this);
+        text.setText(title + "\n" + sub);
+        text.setTextColor(Color.WHITE);
+        card.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
+        Runnable close = () -> {
+            if (card.getParent() != null) ((ViewGroup) card.getParent()).removeView(card);
+        };
+        if (yes != null) {
+            card.addView(item("Yes", () -> { close.run(); yes.run(); }),
+                    new LinearLayout.LayoutParams(dp(70), -2));
+            card.addView(item("No", () -> { close.run(); no.run(); }),
+                    new LinearLayout.LayoutParams(dp(70), -2));
+        }
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        lp.setMargins(dp(12), dp(36), dp(12), 0);
+        addContentView(card, lp);
+        card.setTranslationY(-dp(150));
+        card.animate().translationY(0).setDuration(350);
+        if (yes == null) card.postDelayed(close, 3500);
+    }
+
+    private void torch(boolean on) {
+        try {
+            android.hardware.camera2.CameraManager cm =
+                    getSystemService(android.hardware.camera2.CameraManager.class);
+            cm.setTorchMode(cm.getCameraIdList()[0], on);
+        } catch (Exception e) {
+            toast("Torch not available");
+        }
     }
 
     private void askStorage() {
@@ -400,9 +453,12 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
                 if (label.equals("CTRL")) ctrlKey = b;
                 if (label.equals("ALT")) altKey = b;
                 if (label.equals("SHIFT")) shiftKey = b;
-                row.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+                row.addView(b, new LinearLayout.LayoutParams(
+                        getResources().getDisplayMetrics().widthPixels / 8, -2));
             }
-            keys.addView(row);
+            HorizontalScrollView slide = new HorizontalScrollView(this);
+            slide.addView(row);
+            keys.addView(slide);
         }
     }
 
@@ -496,6 +552,9 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     public void onTitleChanged(TerminalSession s) {
         String t = s.getTitle();
         if (t == null || !t.startsWith("rust:")) return;
+        if (t.equals("rust:vibrate")) ((Vibrator) getSystemService(VIBRATOR_SERVICE)).vibrate(300);
+        if (t.startsWith("rust:torch:")) torch(t.endsWith("on"));
+        if (t.startsWith("rust:clip:")) onCopyTextToClipboard(s, t.substring(10));
         if (t.equals("rust:termux")) startActivity(new Intent(this, TermuxFilesActivity.class));
         if (t.equals("rust:preview")) startActivity(new Intent(this, PreviewActivity.class));
         else if (t.equals("rust:storage")) askStorage();
