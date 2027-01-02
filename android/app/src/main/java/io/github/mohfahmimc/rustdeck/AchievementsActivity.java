@@ -36,6 +36,12 @@ public class AchievementsActivity extends Activity {
         summary.setText(got + " / " + LIST.length + " unlocked");
         summary.setTextSize(16);
         summary.setPadding(16, 8, 16, 20);
+        Button close = new Button(this);
+        close.setText("Close");
+        close.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_exit, 0, 0, 0);
+        close.setCompoundDrawablePadding(16);
+        close.setOnClickListener(v -> finish());
+        page.addView(close);
         page.addView(summary);
 
         for (String[] a : LIST) {

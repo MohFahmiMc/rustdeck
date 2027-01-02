@@ -186,12 +186,12 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         side.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         side.addView(entry("+  New session", () -> { newSession(); drawer.closeDrawers(); }));
         side.addView(label("MENU", 11, Color.GRAY));
-        side.addView(entry("Keyboard", () -> { drawer.closeDrawers(); keyboard().toggleSoftInput(0, 0); }));
-        side.addView(entry("Quick commands", this::commands));
-        side.addView(entry("Share output", this::output));
-        side.addView(entry("Plugins", () -> startActivity(new Intent(this, PluginsActivity.class))));
-        side.addView(entry("Achievements", () -> { drawer.closeDrawers(); startActivity(new Intent(this, AchievementsActivity.class)); }));
-        side.addView(entry("Settings", this::settings));
+        side.addView(entry("Keyboard", R.drawable.ic_key, () -> { drawer.closeDrawers(); keyboard().toggleSoftInput(0, 0); }));
+        side.addView(entry("Quick commands", R.drawable.ic_bolt, this::commands));
+        side.addView(entry("Share output", R.drawable.ic_share, this::output));
+        side.addView(entry("Plugins", R.drawable.ic_plugin, () -> { drawer.closeDrawers(); startActivity(new Intent(this, PluginsActivity.class)); }));
+        side.addView(entry("Achievements", R.drawable.ic_trophy, () -> { drawer.closeDrawers(); startActivity(new Intent(this, AchievementsActivity.class)); }));
+        side.addView(entry("Settings", R.drawable.ic_settings, this::settings));
         DrawerLayout.LayoutParams lp = new DrawerLayout.LayoutParams(dp(270), -1);
         lp.gravity = Gravity.LEFT;
         drawer.addView(side, lp);
@@ -216,10 +216,18 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     }
 
     private Button entry(String text, Runnable action) {
+        return entry(text, 0, action);
+    }
+
+    private Button entry(String text, int icon, Runnable action) {
         Button b = item(text, action);
         b.setAllCaps(false);
         b.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
         b.setPadding(dp(12), 0, dp(12), 0);
+        if (icon != 0) {
+            b.setCompoundDrawablesWithIntrinsicBounds(icon, 0, 0, 0);
+            b.setCompoundDrawablePadding(dp(14));
+        }
         return b;
     }
 
