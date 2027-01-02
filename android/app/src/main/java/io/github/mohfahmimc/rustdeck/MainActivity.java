@@ -52,10 +52,16 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         keys.setOrientation(LinearLayout.VERTICAL);
         buildKeys();
 
+        net = new TextView(this);
+        net.setPadding(dp(8), dp(2), dp(8), dp(2));
+        net.setTextSize(10);
+        net.setGravity(Gravity.CENTER);
+
         LinearLayout main = new LinearLayout(this);
         main.setOrientation(LinearLayout.VERTICAL);
         main.setBackgroundColor(Color.BLACK);
         main.addView(view, new LinearLayout.LayoutParams(-1, 0, 1));
+        main.addView(net);
         main.addView(keys);
 
         setContentView(menu(main));
@@ -354,23 +360,15 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         return c != null && c.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET);
     }
 
-    private void netDots(boolean up) {
-        if (!prefs.getBoolean("netIndicator", true)) return;
-        String[] frames = {".", "..", "...", up ? "Online" : "Offline"};
-        int[] i = {0};
-        Runnable[] step = new Runnable[1];
-        step[0] = () -> {
-            term("\r\u001b[38;5;208m" + frames[i[0]] + "\u001b[0m   ");
-            if (++i[0] < frames.length) view.postDelayed(step[0], 120);
-            else term("\r\n");
-        };
-        step[0].run();
-    }
+    private void netDots(boolean up) { netStatus(); }
 
     private void netStatus() {
-        if (!prefs.getBoolean("netIndicator", true) || session == null || session.getEmulator() == null) return;
+        if (net == null) return;
+        if (!prefs.getBoolean("netIndicator", true)) { net.setVisibility(View.GONE); return; }
+        net.setVisibility(View.VISIBLE);
         boolean up = online();
-        term("\r\u001b[38;5;208m" + (up ? "\u25CF Online" : "\u25CB Offline") + "\u001b[0m\r\n");
+        net.setText(up ? "\u25CF Online" : "\u25CB Offline");
+        net.setTextColor(up ? 0xFF4ADE80 : 0xFFB3261E);
     }
 
     private void apply() {
