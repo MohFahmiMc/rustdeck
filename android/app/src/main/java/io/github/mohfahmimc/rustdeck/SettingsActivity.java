@@ -56,6 +56,14 @@ public class SettingsActivity extends Activity {
 
         header("SYSTEM");
         card("Storage access", "Open Android permission", this::storage);
+        card("Export settings", "Save to Download as rustdeck-settings.json", () -> {
+            prefs.edit().putString("run_action", "export").apply();
+            finish();
+        });
+        card("Import settings", "Load from Download/rustdeck-settings.json", () -> {
+            prefs.edit().putString("run_action", "import").apply();
+            finish();
+        });
         card("Check for update", "Look for a new release", () -> {
             prefs.edit().putBoolean("check", true).apply();
             finish();

@@ -300,6 +300,12 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
     @Override
     protected void onResume() {
         super.onResume();
+        String action = prefs.getString("run_action", null);
+        if (action != null) {
+            prefs.edit().remove("run_action").apply();
+            if (action.equals("export")) exportSettings();
+            if (action.equals("import")) importSettings();
+        }
         String run = prefs.getString("run", null);
         if (run != null && session != null) {
             prefs.edit().remove("run").apply();
@@ -480,6 +486,52 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
             cm.setTorchMode(cm.getCameraIdList()[0], on);
         } catch (Exception e) {
             toast("Torch not available");
+        }
+    }
+
+    private void exportSettings() {
+        try {
+            org.json.JSONObject o = new org.json.JSONObject();
+            o.put("theme", prefs.getInt("theme", 0));
+            o.put("accent", prefs.getInt("accent", 0));
+            o.put("font", prefs.getFloat("font", 13));
+            o.put("fontfile", prefs.getString("fontfile", ""));
+            o.put("keys", prefs.getString("keys", DEFAULT_KEYS));
+            o.put("hideKeys", prefs.getBoolean("hideKeys", false));
+            o.put("awake", prefs.getBoolean("awake", false));
+            File out = new File(Environment.getExternalStoragePublicDirectory(
+                    Environment.DIRECTORY_DOWNLOADS), "rustdeck-settings.json");
+            try (FileWriter w = new FileWriter(out)) {
+                w.write(o.toString(2));
+            }
+            toast("Saved: " + out.getName());
+        } catch (Exception e) {
+            toast("Allow storage first: rust-setup-storage");
+        }
+    }
+
+    private void importSettings() {
+        try {
+            File in = new File(Environment.getExternalStoragePublicDirectory(
+                    Environment.DIRECTORY_DOWNLOADS), "rustdeck-settings.json");
+            String text;
+            try (Scanner sc = new Scanner(in, "UTF-8")) {
+                text = sc.useDelimiter("\\A").next();
+            }
+            org.json.JSONObject o = new org.json.JSONObject(text);
+            SharedPreferences.Editor e = prefs.edit();
+            e.putInt("theme", o.optInt("theme", 0));
+            e.putInt("accent", o.optInt("accent", 0));
+            e.putFloat("font", (float) o.optDouble("font", 13));
+            e.putString("fontfile", o.optString("fontfile", ""));
+            e.putString("keys", o.optString("keys", DEFAULT_KEYS));
+            e.putBoolean("hideKeys", o.optBoolean("hideKeys", false));
+            e.putBoolean("awake", o.optBoolean("awake", false));
+            e.commit();
+            apply();
+            toast("Settings imported");
+        } catch (Exception e) {
+            toast("No rustdeck-settings.json in Download, or it is invalid");
         }
     }
 
