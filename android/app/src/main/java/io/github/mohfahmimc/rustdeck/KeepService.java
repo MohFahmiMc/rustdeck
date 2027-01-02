@@ -27,7 +27,7 @@ public class KeepService extends Service {
         PendingIntent wake = PendingIntent.getService(this, 3,
                 new Intent(this, KeepService.class).setAction("wake"), PendingIntent.FLAG_IMMUTABLE);
         getSystemService(NotificationManager.class).createNotificationChannel(
-                new NotificationChannel("run", "Sessions", NotificationManager.IMPORTANCE_LOW));
+                new NotificationChannel("run", "Sessions", NotificationManager.IMPORTANCE_MIN));
         PendingIntent open = PendingIntent.getActivity(this, 0,
                 new Intent(this, MainActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE);

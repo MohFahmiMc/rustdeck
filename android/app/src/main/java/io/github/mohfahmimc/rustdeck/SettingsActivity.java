@@ -35,6 +35,7 @@ public class SettingsActivity extends Activity {
         card("Text size: " + (int) font, "Tap to make bigger", () -> size(font >= 24 ? 9 : font + 1));
         toggle("Extra keys row", "ESC, CTRL, arrows", "hideKeys", true);
         toggle("Keep screen on", "While RustDeck is open", "awake", false);
+        toggle("Show online/offline in terminal", "Shown once per session", "netIndicator", false);
 
         String[] names = {"Dark", "Rust", "Matrix", "Dracula"};
         int theme = prefs.getInt("theme", 0) % names.length;
@@ -90,7 +91,7 @@ public class SettingsActivity extends Activity {
         card("Privacy Policy", "", () -> startActivity(
                 new Intent(this, LegalActivity.class).putExtra("mode", "privacy")));
         card("Version & Changelog", "", () -> startActivity(new Intent(this, VersionActivity.class)));
-        card("© 2027 MohFahmiMc", "", null);
+        card("© 2027 RustDeck", "", null);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(Color.BLACK);
