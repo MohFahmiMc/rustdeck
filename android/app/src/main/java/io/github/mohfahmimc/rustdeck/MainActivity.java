@@ -231,9 +231,16 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         list.removeAllViews();
         for (int i = 0; i < sessions.size(); i++) {
             TerminalSession t = sessions.get(i);
-            Button b = item("[" + (i + 1) + "]", () -> { show(t); drawer.closeDrawers(); });
+            String title = sessions.size() == 1 ? "Terminal" : "Session " + (i + 1);
+            Button b = item(title, () -> { show(t); drawer.closeDrawers(); });
+            b.setAllCaps(false);
+            b.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
+            b.setPadding(dp(14), 0, dp(14), 0);
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setColor(t == s ? 0xFF2A2A2A : 0xFF171717);
+            bg.setCornerRadius(dp(10));
+            b.setBackground(bg);
             b.setOnLongClickListener(v -> { t.finishIfRunning(); return true; });
-            if (t == s) b.setBackgroundColor(0xFF333333);
             HorizontalScrollView swipe = new HorizontalScrollView(this);
             swipe.setHorizontalScrollBarEnabled(false);
             swipe.setOnTouchListener((v, e) -> {
@@ -241,12 +248,14 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
                 return false;
             });
             LinearLayout line = new LinearLayout(this);
-            line.addView(b, new LinearLayout.LayoutParams(dp(246), -2));
+            line.addView(b, new LinearLayout.LayoutParams(dp(246), dp(52)));
             Button delete = item("Delete", t::finishIfRunning);
             delete.setBackgroundColor(0xFFB3261E);
             line.addView(delete, new LinearLayout.LayoutParams(dp(90), -1));
             swipe.addView(line);
-            list.addView(swipe);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.setMargins(0, dp(6), 0, 0);
+            list.addView(swipe, lp);
         }
     }
 
