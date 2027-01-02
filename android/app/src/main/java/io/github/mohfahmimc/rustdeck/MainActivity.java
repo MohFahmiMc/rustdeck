@@ -192,6 +192,12 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         DrawerLayout.LayoutParams lp = new DrawerLayout.LayoutParams(dp(270), -1);
         lp.gravity = Gravity.LEFT;
         drawer.addView(side, lp);
+        drawer.addDrawerListener(new DrawerLayout.DrawerListener() {
+            public void onDrawerSlide(View v, float slide) { side.setAlpha(0.4f + slide * 0.6f); }
+            public void onDrawerOpened(View v) { }
+            public void onDrawerClosed(View v) { }
+            public void onDrawerStateChanged(int state) { }
+        });
         return drawer;
     }
 

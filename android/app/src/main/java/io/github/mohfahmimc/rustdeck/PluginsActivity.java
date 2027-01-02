@@ -83,12 +83,18 @@ public class PluginsActivity extends Activity {
         bg.setCornerRadius(36);
         t.setBackground(bg);
         t.setOnClickListener(v -> action.run());
+        t.setAlpha(0f);
+        t.setTranslationY(40);
+        t.animate().alpha(1f).translationY(0).setStartDelay(Math.min(cardIndex++ * 35, 400)).setDuration(220);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.setMargins(24, 16, 24, 0);
         list.addView(t, lp);
     }
 
+    private int cardIndex;
+
     private void draw() {
+        cardIndex = 0;
         list.removeAllViews();
         card(installedOnly ? "Showing: Installed" : "Showing: All",
                 all.length() + " plugins, tap to switch", Color.parseColor(MainActivity.HEX[getSharedPreferences("MainActivity", 0).getInt("accent", 0)]), () -> {
