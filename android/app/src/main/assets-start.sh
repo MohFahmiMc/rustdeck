@@ -120,6 +120,11 @@ for f in $U/bin/termux-*; do
   [ -e "$f" ] && ln -sf "$n" "$U/bin/rustdeck-${n#termux-}"
 done
 
+for n in toast vibrate torch clip-set clip-get battery device notify share open say; do
+  printf '#!%s/usr/bin/sh\nexec rustdeck-api %s "$@"\n' "$T" "$n" > $U/bin/rustdeck-$n
+  chmod 700 $U/bin/rustdeck-$n
+done
+
 ln -sf $LIB/libtalloc.so lib/libtalloc.so.2
 export PROOT_TMP_DIR=$HOME/tmp PROOT_LOADER=$LIB/libloader.so
 export LD_LIBRARY_PATH=$HOME/lib:$LIB
