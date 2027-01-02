@@ -115,6 +115,11 @@ API
 sed -i "s|@OUT@|$HOME/api.out|" $U/bin/rustdeck-api
 chmod 700 $U/bin/rustdeck-api
 
+for f in $U/bin/termux-*; do
+  n=${f##*/}
+  [ -e "$f" ] && ln -sf "$n" "$U/bin/rustdeck-${n#termux-}"
+done
+
 ln -sf $LIB/libtalloc.so lib/libtalloc.so.2
 export PROOT_TMP_DIR=$HOME/tmp PROOT_LOADER=$LIB/libloader.so
 export LD_LIBRARY_PATH=$HOME/lib:$LIB
