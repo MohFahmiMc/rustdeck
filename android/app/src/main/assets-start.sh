@@ -125,6 +125,22 @@ for n in toast vibrate torch clip-set clip-get battery device notify share open 
   chmod 700 $U/bin/rustdeck-$n
 done
 
+cat > $U/bin/pkg <<'PKGW'
+#!/data/data/com.termux/files/usr/bin/bash
+real=/data/data/com.termux/files/usr/libexec/termux/pkg/pkg
+out=$("$real" "$@" 2>&1); code=$?
+printf '%s\n' "$out"
+if [ $code -ne 0 ] && printf '%s' "$out" | grep -qiE "could not wait for server|not signed|unable to connect|Could not resolve"; then
+  echo "Mirror bermasalah, mencoba mirror resmi Termux..."
+  echo "deb https://packages.termux.dev/apt/termux-main stable main" > $PREFIX/etc/apt/sources.list
+  apt-get update -q
+  "$real" "$@"
+else
+  exit $code
+fi
+PKGW
+chmod 700 $U/bin/pkg
+
 ln -sf $LIB/libtalloc.so lib/libtalloc.so.2
 export PROOT_TMP_DIR=$HOME/tmp PROOT_LOADER=$LIB/libloader.so
 export LD_LIBRARY_PATH=$HOME/lib:$LIB
