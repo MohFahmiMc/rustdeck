@@ -52,9 +52,13 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         keys.setOrientation(LinearLayout.VERTICAL);
         buildKeys();
 
+        net = new TextView(this);
+        net.setPadding(dp(8), dp(2), dp(8), dp(2));
+        net.setTextSize(11);
         LinearLayout main = new LinearLayout(this);
         main.setOrientation(LinearLayout.VERTICAL);
         main.setBackgroundColor(Color.BLACK);
+        main.addView(net);
         main.addView(view, new LinearLayout.LayoutParams(-1, 0, 1));
         main.addView(keys);
 
@@ -63,6 +67,12 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         apply();
         newSession();
         view.requestFocus();
+        netStatus();
+        getSystemService(android.net.ConnectivityManager.class).registerDefaultNetworkCallback(
+                new android.net.ConnectivityManager.NetworkCallback() {
+                    public void onAvailable(android.net.Network n) { runOnUiThread(() -> netStatus()); }
+                    public void onLost(android.net.Network n) { runOnUiThread(() -> netStatus()); }
+                });
         achieve("first", "Welcome, Rustacean");
         checkUpdate(true);
     }
@@ -321,10 +331,29 @@ public class MainActivity extends Activity implements TerminalViewClient, Termin
         }
     }
 
+    private TextView net;
+
+    private boolean online() {
+        android.net.ConnectivityManager cm =
+                (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+        android.net.Network n = cm.getActiveNetwork();
+        if (n == null) return false;
+        android.net.NetworkCapabilities c = cm.getNetworkCapabilities(n);
+        return c != null && c.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET);
+    }
+
+    private void netStatus() {
+        if (net == null) return;
+        boolean up = online();
+        net.setText(up ? "\u25CF Online" : "\u25CB Offline");
+        net.setTextColor(up ? 0xFF4ADE80 : 0xFFB3261E);
+    }
+
     private void apply() {
         theme();
         font();
         buildKeys();
+        netStatus();
         keys.setVisibility(prefs.getBoolean("hideKeys", false) ? View.GONE : View.VISIBLE);
         view.setKeepScreenOn(prefs.getBoolean("awake", false));
     }
