@@ -22,5 +22,7 @@
     <activity android:name=".PluginsActivity"/>
     <activity android:name=".PreviewActivity"/>
     <activity android:name=".TermuxFilesActivity"/>
+    <activity android:name=".LegalActivity"/>
+  <activity android:name=".VersionActivity"/>
   </application>
 </manifest>

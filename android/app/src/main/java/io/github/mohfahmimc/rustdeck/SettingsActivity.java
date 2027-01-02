@@ -75,6 +75,14 @@ public class SettingsActivity extends Activity {
         card("Repository", "Source code", () -> open(REPO));
         card("Report a problem", "Open an issue", () -> open(REPO + "/issues"));
         card("License", "GPL-3.0", () -> open(REPO + "/blob/main/LICENSE"));
+        card("Open source acknowledgments", "Termux, proot and others",
+                () -> startActivity(new Intent(this, LegalActivity.class)));
+        card("Terms of Service", "", () -> startActivity(
+                new Intent(this, LegalActivity.class).putExtra("mode", "terms")));
+        card("Privacy Policy", "", () -> startActivity(
+                new Intent(this, LegalActivity.class).putExtra("mode", "privacy")));
+        card("Version & Changelog", "", () -> startActivity(new Intent(this, VersionActivity.class)));
+        card("© 2027 MohFahmiMc", "", null);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(Color.BLACK);
